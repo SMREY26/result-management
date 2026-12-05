@@ -1,0 +1,3608 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>성과면담 관리 도우미</title>
+    <meta
+      name="description"
+      content="근무성적평가를 위한 성과면담 기록, 연간 추세 및 개선사항 분석, LLM 기반 피드백 보고서 작성 관리 도우미"
+    />
+    <meta property="og:title" content="성과면담 관리 도우미" />
+    <meta
+      property="og:description"
+      content="근무성적평가를 위한 성과면담 기록, 연간 추세 및 개선사항 분석, LLM 기반 피드백 보고서 작성 관리 도우미"
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-canvas: #f8fafc;
+        --bg-surface: #ffffff;
+        --bg-subtle: #f1f5f9;
+        --text-primary: #0f172a;
+        --text-secondary: #475569;
+        --text-muted: #64748b;
+        --border-hairline: #e2e8f0;
+        --border-strong: #cbd5e1;
+        --blue-600: #1d4ed8;
+        --blue-500: #2563eb;
+        --blue-50: #eff6ff;
+        --blue-200: #bfdbfe;
+        --orange-600: #ea580c;
+        --orange-500: #f97316;
+        --orange-50: #fff7ed;
+        --orange-200: #fed7aa;
+        --btn-black: #111827;
+        --btn-black-hover: #1f2937;
+        --danger-600: #dc2626;
+        --danger-50: #fef2f2;
+        --success-700: #15803d;
+        --success-50: #f0fdf4;
+        --radius-sm: 6px;
+        --radius-md: 10px;
+        --radius-lg: 14px;
+        --font-sans: "Plus Jakarta Sans", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+        --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        font-size: 16px;
+        -webkit-text-size-adjust: 100%;
+      }
+
+      body {
+        margin: 0;
+        font-family: var(--font-sans);
+        background-color: var(--bg-canvas);
+        color: var(--text-primary);
+        line-height: 1.6;
+        min-height: 100vh;
+      }
+
+      a,
+      button,
+      input,
+      select,
+      textarea {
+        font-family: inherit;
+      }
+
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      textarea:focus-visible,
+      a:focus-visible {
+        outline: 2px solid var(--blue-500);
+        outline-offset: 2px;
+      }
+
+      .tabular-nums {
+        font-variant-numeric: tabular-nums;
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      /* Top Navigation Bar (Strict 3-Zone Contract) */
+      .topbar-wrap {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        background-color: var(--bg-surface);
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .topbar {
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 0 24px;
+        height: 64px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 32px;
+      }
+
+      .brand-wordmark {
+        font-size: 1.125rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--text-primary);
+        text-decoration: none;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+      }
+
+      .nav-link {
+        background: none;
+        border: none;
+        padding: 8px 2px;
+        font-size: 0.9375rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        border-bottom: 2px solid transparent;
+        transition: color 150ms ease, border-color 150ms ease;
+      }
+
+      .nav-link:hover {
+        color: var(--text-primary);
+      }
+
+      .nav-link[aria-current="page"] {
+        color: var(--blue-600);
+        font-weight: 700;
+        border-bottom-color: var(--blue-600);
+      }
+
+      .topbar-cta {
+        flex-shrink: 0;
+      }
+
+      /* Buttons */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 10px 20px;
+        font-size: 0.9375rem;
+        font-weight: 600;
+        border-radius: var(--radius-sm);
+        border: 1px solid transparent;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
+      }
+
+      .btn:active {
+        transform: translateY(1px);
+      }
+
+      .btn:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      .btn-primary {
+        background-color: var(--btn-black);
+        color: #ffffff;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background-color: var(--btn-black-hover);
+      }
+
+      .btn-secondary {
+        background-color: var(--bg-surface);
+        color: var(--text-primary);
+        border-color: var(--border-strong);
+      }
+
+      .btn-secondary:hover:not(:disabled) {
+        background-color: var(--bg-subtle);
+      }
+
+      .btn-blue-outline {
+        background-color: var(--blue-50);
+        color: var(--blue-600);
+        border-color: var(--blue-200);
+      }
+
+      .btn-blue-outline:hover:not(:disabled) {
+        background-color: #dbeafe;
+      }
+
+      .btn-danger-ghost {
+        background-color: transparent;
+        color: var(--danger-600);
+        border-color: transparent;
+        padding: 8px 12px;
+        min-height: 40px;
+      }
+
+      .btn-danger-ghost:hover:not(:disabled) {
+        background-color: var(--danger-50);
+      }
+
+      .btn-sm {
+        min-height: 38px;
+        padding: 7px 14px;
+        font-size: 0.875rem;
+      }
+
+      /* Main Layout */
+      .page-container {
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 28px 24px 64px;
+      }
+
+      /* Workspace Header & Toolbar */
+      .page-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 20px;
+        margin-bottom: 24px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .page-title-block h1 {
+        margin: 0 0 6px;
+        font-size: clamp(1.5rem, 2.5vw, 1.875rem);
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.3;
+        text-wrap: balance;
+      }
+
+      .page-title-block p {
+        margin: 0;
+        font-size: 0.9375rem;
+        color: var(--text-secondary);
+      }
+
+      .workspace-tools {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+      }
+
+      /* Mobile Segmented Tab Bar */
+      .mobile-tabs {
+        display: none;
+        gap: 6px;
+        padding: 6px;
+        background-color: var(--bg-subtle);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-md);
+        margin-bottom: 20px;
+        overflow-x: auto;
+      }
+
+      .mobile-tab-btn {
+        flex: 1 0 auto;
+        min-height: 42px;
+        padding: 8px 12px;
+        border: none;
+        border-radius: var(--radius-sm);
+        background: transparent;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .mobile-tab-btn[aria-current="page"] {
+        background-color: var(--bg-surface);
+        color: var(--blue-600);
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+      }
+
+      /* KPI Strip */
+      .kpi-strip {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-md);
+        margin-bottom: 24px;
+      }
+
+      .kpi-cell {
+        padding: 20px 24px;
+        border-right: 1px solid var(--border-hairline);
+      }
+
+      .kpi-cell:last-child {
+        border-right: none;
+      }
+
+      .kpi-label {
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+        margin-bottom: 6px;
+      }
+
+      .kpi-value {
+        font-size: 1.75rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--text-primary);
+        line-height: 1.2;
+      }
+
+      .kpi-value.is-blue {
+        color: var(--blue-600);
+      }
+
+      .kpi-value.is-orange {
+        color: var(--orange-600);
+      }
+
+      .kpi-sub {
+        margin-top: 6px;
+        font-size: 0.8125rem;
+        color: var(--text-muted);
+      }
+
+      /* Flat Surface Panels (Single-Elevation, No Nested Cards) */
+      .panel {
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-md);
+      }
+
+      .panel-header {
+        padding: 20px 24px;
+        border-bottom: 1px solid var(--border-hairline);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+      }
+
+      .panel-title {
+        margin: 0;
+        font-size: 1.125rem;
+        font-weight: 700;
+        color: var(--text-primary);
+      }
+
+      .panel-subtitle {
+        margin: 2px 0 0;
+        font-size: 0.875rem;
+        color: var(--text-muted);
+      }
+
+      .panel-body {
+        padding: 24px;
+      }
+
+      /* Filter Toolbar */
+      .filter-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        padding: 16px 24px;
+        background-color: #fcfdff;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .search-box {
+        position: relative;
+        flex: 1 1 260px;
+      }
+
+      .search-box svg {
+        position: absolute;
+        left: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-muted);
+        pointer-events: none;
+      }
+
+      .input,
+      .select,
+      .textarea {
+        width: 100%;
+        min-height: 44px;
+        padding: 10px 14px;
+        font-size: 0.9375rem;
+        color: var(--text-primary);
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-sm);
+        transition: border-color 150ms ease, box-shadow 150ms ease;
+      }
+
+      .search-box .input {
+        padding-left: 40px;
+      }
+
+      .input:focus,
+      .select:focus,
+      .textarea:focus {
+        border-color: var(--blue-500);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        outline: none;
+      }
+
+      .textarea {
+        min-height: 104px;
+        resize: vertical;
+        line-height: 1.6;
+      }
+
+      .filter-select {
+        width: auto;
+        min-width: 140px;
+      }
+
+      /* Segmented Control */
+      .segmented {
+        display: inline-flex;
+        padding: 3px;
+        background-color: var(--bg-subtle);
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-hairline);
+      }
+
+      .segmented button {
+        border: none;
+        background: transparent;
+        padding: 6px 14px;
+        min-height: 36px;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        border-radius: 4px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .segmented button[aria-pressed="true"] {
+        background-color: var(--bg-surface);
+        color: var(--blue-600);
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+      }
+
+      /* Records Table (Desktop) */
+      .table-wrap {
+        overflow-x: auto;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+      }
+
+      thead th {
+        padding: 13px 16px;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        background-color: var(--bg-subtle);
+        border-bottom: 1px solid var(--border-hairline);
+        white-space: nowrap;
+      }
+
+      thead th:first-child {
+        padding-left: 24px;
+      }
+
+      thead th:last-child {
+        padding-right: 24px;
+      }
+
+      tbody td {
+        padding: 16px;
+        font-size: 0.9375rem;
+        border-bottom: 1px solid var(--border-hairline);
+        vertical-align: top;
+      }
+
+      tbody td:first-child {
+        padding-left: 24px;
+      }
+
+      tbody td:last-child {
+        padding-right: 24px;
+      }
+
+      tbody tr {
+        transition: background-color 120ms ease;
+      }
+
+      tbody tr:hover {
+        background-color: #f8fafc;
+      }
+
+      tbody tr:last-child td {
+        border-bottom: none;
+      }
+
+      .text-right {
+        text-align: right;
+      }
+
+      .meta-line {
+        font-size: 0.8125rem;
+        color: var(--text-muted);
+        margin-top: 3px;
+      }
+
+      .score-strong {
+        font-family: var(--font-mono);
+        font-weight: 600;
+        color: var(--blue-600);
+      }
+
+      .grade-text {
+        font-weight: 700;
+      }
+
+      .grade-S,
+      .grade-A {
+        color: var(--blue-600);
+      }
+
+      .grade-B {
+        color: var(--text-primary);
+      }
+
+      .grade-C,
+      .grade-D {
+        color: var(--orange-600);
+      }
+
+      .row-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 6px;
+      }
+
+      /* Mobile Card List (Shown on small screens instead of wide table) */
+      .mobile-records-list {
+        display: none;
+      }
+
+      .mobile-record-item {
+        padding: 18px 20px;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .mobile-record-item:last-child {
+        border-bottom: none;
+      }
+
+      /* Split Grid for Record Detail / Analytics / Feedback */
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px;
+      }
+
+      .grid-feedback {
+        display: grid;
+        grid-template-columns: 380px minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+      }
+
+      /* Form Layout */
+      .form-section {
+        padding: 24px;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .form-section:last-of-type {
+        border-bottom: none;
+      }
+
+      .form-section-title {
+        margin: 0 0 4px;
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--text-primary);
+      }
+
+      .form-section-desc {
+        margin: 0 0 18px;
+        font-size: 0.875rem;
+        color: var(--text-muted);
+      }
+
+      .form-grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      .form-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .field-label {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      .field-req {
+        color: var(--orange-600);
+        margin-left: 2px;
+      }
+
+      .field-hint {
+        font-size: 0.8125rem;
+        color: var(--text-muted);
+      }
+
+      /* Checkbox Grid for Improvement Categories */
+      .check-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .check-option {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 44px;
+        padding: 8px 12px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-sm);
+        background-color: var(--bg-surface);
+        cursor: pointer;
+        font-size: 0.875rem;
+        font-weight: 500;
+        transition: border-color 140ms ease, background-color 140ms ease;
+      }
+
+      .check-option:hover {
+        border-color: var(--blue-500);
+      }
+
+      .check-option input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        accent-color: var(--blue-600);
+        flex-shrink: 0;
+        cursor: pointer;
+      }
+
+      .check-option.is-checked {
+        background-color: var(--orange-50);
+        border-color: var(--orange-500);
+        color: var(--text-primary);
+      }
+
+      /* Analytics Bars & SVG Chart */
+      .chart-container {
+        width: 100%;
+        overflow-x: auto;
+      }
+
+      .bar-list {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .bar-item-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 6px;
+        font-size: 0.9375rem;
+      }
+
+      .bar-track {
+        width: 100%;
+        height: 10px;
+        background-color: var(--bg-subtle);
+        border-radius: 5px;
+        overflow: hidden;
+      }
+
+      .bar-fill-orange {
+        height: 100%;
+        background-color: var(--orange-500);
+        border-radius: 5px;
+      }
+
+      .bar-fill-blue {
+        height: 100%;
+        background-color: var(--blue-500);
+        border-radius: 5px;
+      }
+
+      /* AI Feedback Report Document View */
+      .report-paper {
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-md);
+        padding: 32px;
+      }
+
+      .report-doc-header {
+        padding-bottom: 20px;
+        margin-bottom: 24px;
+        border-bottom: 2px solid var(--text-primary);
+      }
+
+      .report-doc-kicker {
+        font-size: 0.8125rem;
+        font-weight: 700;
+        color: var(--blue-600);
+        margin-bottom: 6px;
+      }
+
+      .report-doc-title {
+        margin: 0 0 8px;
+        font-size: 1.375rem;
+        font-weight: 700;
+        line-height: 1.35;
+      }
+
+      .report-doc-meta {
+        font-size: 0.875rem;
+        color: var(--text-secondary);
+      }
+
+      .report-section {
+        margin-bottom: 24px;
+      }
+
+      .report-section:last-child {
+        margin-bottom: 0;
+      }
+
+      .report-section h3 {
+        margin: 0 0 10px;
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .report-section p {
+        margin: 0;
+        font-size: 0.9375rem;
+        line-height: 1.75;
+        color: var(--text-primary);
+        white-space: pre-line;
+      }
+
+      .action-table {
+        width: 100%;
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-sm);
+        overflow: hidden;
+      }
+
+      .action-table th {
+        background-color: var(--bg-subtle);
+        font-size: 0.8125rem;
+        padding: 10px 14px;
+      }
+
+      .action-table td {
+        padding: 12px 14px;
+        font-size: 0.9rem;
+      }
+
+      .notice-box {
+        padding: 14px 16px;
+        border-radius: var(--radius-sm);
+        font-size: 0.875rem;
+        line-height: 1.55;
+        border: 1px solid var(--border-hairline);
+      }
+
+      .notice-info {
+        background-color: var(--blue-50);
+        border-color: var(--blue-200);
+        color: #1e3a8a;
+      }
+
+      .notice-warn {
+        background-color: var(--orange-50);
+        border-color: var(--orange-200);
+        color: #9a3412;
+      }
+
+      .notice-error {
+        background-color: var(--danger-50);
+        border-color: #fecaca;
+        color: #991b1b;
+      }
+
+      /* Empty State */
+      .empty-state {
+        padding: 56px 24px;
+        text-align: center;
+      }
+
+      .empty-state h3 {
+        margin: 0 0 8px;
+        font-size: 1.125rem;
+        font-weight: 700;
+      }
+
+      .empty-state p {
+        margin: 0 0 20px;
+        font-size: 0.9375rem;
+        color: var(--text-secondary);
+      }
+
+      /* Drawer / Modal */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        background-color: rgba(15, 23, 42, 0.48);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+
+      .modal-backdrop.is-open {
+        display: flex;
+      }
+
+      .modal-dialog {
+        width: 100%;
+        max-width: 820px;
+        max-height: 90vh;
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-lg);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .modal-head {
+        padding: 18px 24px;
+        border-bottom: 1px solid var(--border-hairline);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .modal-head h2 {
+        margin: 0;
+        font-size: 1.1875rem;
+        font-weight: 700;
+      }
+
+      .modal-body {
+        overflow-y: auto;
+        flex: 1 1 auto;
+      }
+
+      .modal-foot {
+        padding: 16px 24px;
+        border-top: 1px solid var(--border-hairline);
+        background-color: var(--bg-canvas);
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 10px;
+      }
+
+      /* Toast */
+      .toast-region {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        z-index: 80;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .toast {
+        background-color: var(--btn-black);
+        color: #ffffff;
+        padding: 12px 18px;
+        border-radius: var(--radius-sm);
+        font-size: 0.9rem;
+        font-weight: 500;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, 0.18);
+      }
+
+      /* Loading Spinner */
+      .spinner {
+        width: 16px;
+        height: 16px;
+        border: 2px solid rgba(255, 255, 255, 0.35);
+        border-top-color: #ffffff;
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+      }
+
+      .spinner-dark {
+        border-color: rgba(15, 23, 42, 0.2);
+        border-top-color: var(--blue-600);
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* Footer */
+      .site-footer {
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 20px 24px 40px;
+        border-top: 1px solid var(--border-hairline);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 0.8125rem;
+        color: var(--text-muted);
+      }
+
+      /* Responsive Rules */
+      @media (max-width: 1024px) {
+        .kpi-strip {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .kpi-cell:nth-child(2) {
+          border-right: none;
+        }
+
+        .kpi-cell:nth-child(1),
+        .kpi-cell:nth-child(2) {
+          border-bottom: 1px solid var(--border-hairline);
+        }
+
+        .grid-2,
+        .grid-feedback {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 768px) {
+        .topbar {
+          padding: 0 16px;
+          gap: 12px;
+          height: 58px;
+        }
+
+        .nav-links {
+          display: none;
+        }
+
+        .mobile-tabs {
+          display: flex;
+        }
+
+        .page-container {
+          padding: 18px 16px 48px;
+        }
+
+        .form-grid-3,
+        .form-grid-2,
+        .check-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .table-wrap {
+          display: none;
+        }
+
+        .mobile-records-list {
+          display: block;
+        }
+
+        .report-paper {
+          padding: 20px;
+        }
+
+        .modal-dialog {
+          max-height: 94vh;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+
+      @media print {
+        .topbar-wrap,
+        .page-header,
+        .mobile-tabs,
+        .no-print,
+        .site-footer,
+        .toast-region {
+          display: none !important;
+        }
+
+        body {
+          background-color: #ffffff;
+        }
+
+        .page-container {
+          padding: 0;
+          max-width: none;
+        }
+
+        .grid-feedback {
+          display: block;
+        }
+
+        .report-paper {
+          border: none;
+          padding: 0;
+        }
+      }
+
+      /* Role Selection First Screen */
+      .role-gate {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 32px 20px;
+        background-color: var(--bg-canvas);
+      }
+
+      .role-gate-inner {
+        width: 100%;
+        max-width: 920px;
+      }
+
+      .role-gate-header {
+        margin-bottom: 32px;
+      }
+
+      .role-gate-kicker {
+        font-size: 0.875rem;
+        font-weight: 700;
+        color: var(--blue-600);
+        margin-bottom: 8px;
+      }
+
+      .role-gate-header h1 {
+        margin: 0 0 10px;
+        font-size: clamp(1.75rem, 3.2vw, 2.375rem);
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        line-height: 1.25;
+        text-wrap: balance;
+      }
+
+      .role-gate-header p {
+        margin: 0;
+        font-size: 1rem;
+        color: var(--text-secondary);
+        max-width: 60ch;
+      }
+
+      .role-card {
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-lg);
+        padding: 28px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 20px;
+        transition: border-color 150ms ease, transform 150ms ease;
+      }
+
+      .role-card:hover {
+        border-color: var(--blue-500);
+      }
+
+      .role-card-label {
+        font-size: 0.8125rem;
+        font-weight: 700;
+        color: var(--blue-600);
+        margin-bottom: 6px;
+      }
+
+      .role-card.is-admin .role-card-label {
+        color: var(--orange-600);
+      }
+
+      .role-card h2 {
+        margin: 0 0 10px;
+        font-size: 1.375rem;
+        font-weight: 700;
+        color: var(--text-primary);
+      }
+
+      .role-card p {
+        margin: 0 0 16px;
+        font-size: 0.9375rem;
+        color: var(--text-secondary);
+        line-height: 1.65;
+      }
+
+      .role-feature-list {
+        margin: 0;
+        padding-left: 18px;
+        color: var(--text-primary);
+        font-size: 0.9rem;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .btn-blue {
+        background-color: var(--blue-600);
+        color: #ffffff;
+      }
+
+      .btn-blue:hover:not(:disabled) {
+        background-color: #1e40af;
+      }
+    </style>
+  <script src="/_aistudio-iframe.js?v=659ba4cc"></script></head>
+  <body>
+    <!-- FIRST SCREEN: ROLE SELECTION -->
+    <section id="roleGateScreen" class="role-gate" aria-label="접속 역할 선택">
+      <div class="role-gate-inner">
+        <div class="role-gate-header">
+          <div class="role-gate-kicker">근무성적평가 · 성과면담 관리 시스템</div>
+          <h1>성과면담 관리 도우미</h1>
+          <p>이용하시는 목적에 맞게 사용자 화면 또는 관리자 화면을 선택해 주세요. 화면 진입 후에도 언제든 전환할 수 있습니다.</p>
+        </div>
+
+        <div class="grid-2">
+          <article class="role-card">
+            <div>
+              <div class="role-card-label">조회 전용 · 피평가자 · 구성원</div>
+              <h2>사용자 화면</h2>
+              <p>본인 또는 대상자의 성과면담 내용(일시·장소·면담 주요내용)과 작성 완료된 피드백 보고서를 쉽고 빠르게 조회합니다.</p>
+              <ul class="role-feature-list">
+                <li>성과면담 기록 검색 및 상세 내용 조회</li>
+                <li>성과면담 피드백 보고서 열람 및 인쇄·저장</li>
+              </ul>
+            </div>
+            <button type="button" class="btn btn-primary" id="btnEnterUser" style="width: 100%;">
+              사용자 화면으로 시작하기
+            </button>
+          </article>
+
+          <article class="role-card is-admin">
+            <div>
+              <div class="role-card-label">전체 관리 · 평가자 · 제도 운영 총괄</div>
+              <h2>관리자 화면</h2>
+              <p>성과면담 내용 기록·수정부터 연간 추세 및 개선 필요사항 통계 분석, AI 피드백 보고서 작성까지 모든 기능을 관리합니다.</p>
+              <ul class="role-feature-list">
+                <li>성과면담 내용 신규 기록, 수정 및 삭제</li>
+                <li>연간·분기별 추세 및 개선 필요사항 통계 분석</li>
+                <li>면담 기록 맞춤 AI 피드백 보고서 작성 및 저장</li>
+              </ul>
+            </div>
+            <button type="button" class="btn btn-blue" id="btnEnterAdmin" style="width: 100%;">
+              관리자 화면으로 시작하기
+            </button>
+          </article>
+        </div>
+
+        <div style="margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 18px; border-top: 1px solid var(--border-hairline);">
+          <span style="font-size: 0.875rem; color: var(--text-muted);">설치 없이 브라우저에서 바로 실행되는 단일 HTML 파일로 내려받아 보관할 수 있습니다.</span>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnDownloadHtmlGate">단일 HTML 파일 다운로드 (.html)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAIN APPLICATION SHELL -->
+    <div id="appShell" style="display: none;">
+    <header class="topbar-wrap">
+      <div class="topbar">
+        <a href="#records" class="brand-wordmark" id="brandHome">성과면담 관리 도우미</a>
+
+        <nav class="nav-links" aria-label="주요 메뉴">
+          <button type="button" class="nav-link" data-view="records" aria-current="page">면담 기록</button>
+          <button type="button" class="nav-link admin-only" data-view="analytics">분석 및 통계</button>
+          <button type="button" class="nav-link" data-view="feedback" id="navFeedbackLabel">AI 피드백 보고서</button>
+          <button type="button" class="nav-link admin-only" data-view="guide">운영 가이드</button>
+        </nav>
+
+        <div class="topbar-cta">
+          <button type="button" class="btn btn-primary btn-sm admin-only" id="btnNewRecordTop">새 면담 기록</button>
+          <button type="button" class="btn btn-secondary btn-sm user-only" id="btnSwitchRoleTop">사용자 · 관리자 전환</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="page-container">
+      <div class="mobile-tabs" role="navigation" aria-label="모바일 메뉴">
+        <button type="button" class="mobile-tab-btn" data-view="records" aria-current="page">면담 기록</button>
+        <button type="button" class="mobile-tab-btn admin-only" data-view="analytics">분석·통계</button>
+        <button type="button" class="mobile-tab-btn" data-view="feedback" id="mobileFeedbackLabel">피드백 보고서</button>
+        <button type="button" class="mobile-tab-btn admin-only" data-view="guide">운영 가이드</button>
+      </div>
+
+      <div class="page-header">
+        <div class="page-title-block">
+          <h1 id="pageTitle">성과면담 기록 및 이력 관리</h1>
+          <p id="pageDesc">근무성적평가를 위한 평가자-피평가자 면담 일시, 장소, 주요 논의사항을 체계적으로 기록합니다.</p>
+        </div>
+
+        <div class="workspace-tools no-print">
+          <button type="button" class="btn btn-secondary btn-sm admin-only" id="btnExportCsv">엑셀(CSV) 내보내기</button>
+          <button type="button" class="btn btn-secondary btn-sm admin-only" id="btnExportSingleHtml">단일 HTML 저장</button>
+          <button type="button" class="btn btn-secondary btn-sm admin-only" id="btnSwitchRoleAdmin">화면 전환 (첫 화면)</button>
+        </div>
+      </div>
+
+      <!-- KPI Strip (Admin Only) -->
+      <section class="kpi-strip no-print admin-only" aria-label="전체 면담 요약 지표" id="kpiStrip"></section>
+
+      <!-- VIEW 1: RECORDS -->
+      <section id="view-records" data-section="records">
+        <div class="panel">
+          <div class="filter-bar">
+            <div class="search-box">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input
+                type="search"
+                id="searchInput"
+                class="input"
+                placeholder="피평가자·평가자 성명, 부서, 장소 또는 면담 내용 검색"
+                aria-label="면담 기록 검색"
+              />
+            </div>
+
+            <select id="filterYear" class="select filter-select" aria-label="연도 필터">
+              <option value="all">전체 연도</option>
+            </select>
+
+            <select id="filterType" class="select filter-select" aria-label="면담 구분 필터">
+              <option value="all">전체 구분</option>
+              <option value="상반기 중간면담">상반기 중간면담</option>
+              <option value="하반기 본면담">하반기 본면담</option>
+              <option value="연말 종합면담">연말 종합면담</option>
+              <option value="수시 코칭면담">수시 코칭면담</option>
+            </select>
+
+            <button type="button" class="btn btn-primary btn-sm admin-only" id="btnNewRecordInline">면담 내용 등록</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>면담 일시 · 장소</th>
+                  <th>피평가자</th>
+                  <th>평가자</th>
+                  <th>면담 주요내용 및 개선사항</th>
+                  <th class="text-right">평가 점수</th>
+                  <th class="text-right">관리</th>
+                </tr>
+              </thead>
+              <tbody id="recordsTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="mobile-records-list" id="recordsMobileList"></div>
+          <div id="recordsEmptyState" class="empty-state" style="display: none;"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: ANALYTICS -->
+      <section id="view-analytics" data-section="analytics" style="display: none;">
+        <div class="grid-2" style="margin-bottom: 24px;">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">연간 성과면담 추세</h2>
+                <p class="panel-subtitle">연도별 면담 실시 건수와 평균 평가 점수 변화를 확인합니다.</p>
+              </div>
+              <div class="segmented" role="group" aria-label="추세 기준 선택">
+                <button type="button" id="trendModeYear" aria-pressed="true">연도별</button>
+                <button type="button" id="trendModeQuarter" aria-pressed="false">분기별</button>
+              </div>
+            </div>
+            <div class="panel-body">
+              <div class="chart-container" id="trendChartContainer"></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">피평가자 개선 필요 사항 분포</h2>
+                <p class="panel-subtitle">면담에서 반복적으로 도출된 개선 영역 빈도를 집계합니다.</p>
+              </div>
+            </div>
+            <div class="panel-body">
+              <div class="bar-list" id="improvementStatsContainer"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">부서별 면담 현황 및 평균 점수</h2>
+                <p class="panel-subtitle">조직 단위별 면담 참여 현황과 중점 개선 영역입니다.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>소속 부서</th>
+                    <th class="text-right">면담 건수</th>
+                    <th class="text-right">평균 점수</th>
+                    <th>최다 개선 필요 영역</th>
+                  </tr>
+                </thead>
+                <tbody id="deptStatsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">제도 운영 총괄 AI 인사이트 브리핑</h2>
+                <p class="panel-subtitle">현재 누적 통계를 바탕으로 연간 추세와 조직 지원 방안을 요약합니다.</p>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" id="btnGenerateBrief">AI 요약 분석</button>
+            </div>
+            <div class="panel-body" id="analysisBriefContainer">
+              <div class="notice-box notice-info">
+                상단의 <strong>AI 요약 분석</strong> 버튼을 누르면 현재 기록된 연간 추세와 개선 필요사항 통계를 바탕으로 총괄 담당자용 인사이트 브리핑을 작성합니다.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: AI FEEDBACK REPORT -->
+      <section id="view-feedback" data-section="feedback" style="display: none;">
+        <div class="grid-feedback">
+          <div class="panel no-print">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title" id="fbPanelTitle">피드백 보고서 작성 설정</h2>
+                <p class="panel-subtitle" id="fbPanelSubtitle">면담 기록을 선택하면 기록 내용에 맞춘 보고서가 채워집니다.</p>
+              </div>
+            </div>
+            <div class="panel-body" style="display: flex; flex-direction: column; gap: 16px;">
+              <div class="field">
+                <label class="field-label" for="fbRecordSelect">대상 면담 기록 선택</label>
+                <select id="fbRecordSelect" class="select"></select>
+              </div>
+
+              <div id="fbSelectedPreview" class="notice-box" style="background-color: var(--bg-canvas);"></div>
+
+              <div id="fbAdminGeneratorControls" class="admin-only" style="display: flex; flex-direction: column; gap: 16px;">
+                <div class="field">
+                  <label class="field-label" for="fbAudienceSelect">보고서 활용 목적</label>
+                  <select id="fbAudienceSelect" class="select">
+                    <option value="evaluatee">피평가자 공식 피드백 전달용</option>
+                    <option value="evaluator">평가자 후속 코칭 가이드용</option>
+                    <option value="admin">성과면담제도 운영 총괄 보고용</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="fbToneSelect">작성 문체 및 어조</label>
+                  <select id="fbToneSelect" class="select">
+                    <option value="structured">객관적·체계형 (근거와 계획 균형)</option>
+                    <option value="warm">격려·코칭형 (성장 지원 중심)</option>
+                    <option value="concise">핵심·간결형 (요점 중심 요약)</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="fbExtraNotes">추가 반영 요청사항 (선택)</label>
+                  <textarea
+                    id="fbExtraNotes"
+                    class="textarea"
+                    style="min-height: 84px;"
+                    placeholder="예: 하반기 승진 심사 대비 리더십 역량 보완 계획을 구체적으로 강조해 주세요."
+                  ></textarea>
+                </div>
+
+                <button type="button" class="btn btn-primary" id="btnGenerateFeedback">
+                  AI 피드백 보고서 정밀 작성
+                </button>
+
+                <div id="fbErrorBox" class="notice-box notice-error" style="display: none;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="report-paper" id="reportPaper">
+            <div id="reportStatusBanner" class="no-print" style="display: none; margin-bottom: 18px;"></div>
+            <div id="reportEmpty" class="empty-state">
+              <h3>선택된 면담 기록이 없습니다</h3>
+              <p>성과면담 기록을 선택하시면 해당 면담 내용에 맞춰 작성된 피드백 보고서가 표시됩니다.</p>
+            </div>
+
+            <div id="reportContent" style="display: none;">
+              <div class="no-print" style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-bottom: 18px;">
+                <button type="button" class="btn btn-blue-outline btn-sm admin-only" id="btnSaveReportToRecord">이 보고서 기록에 저장</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btnCopyReport">텍스트 복사</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btnDownloadReportTxt">텍스트 파일 저장</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btnPrintReport">인쇄 / PDF 저장</button>
+              </div>
+
+              <div class="report-doc-header">
+                <div class="report-doc-kicker" id="repKicker">근무성적평가 성과면담 피드백 보고서</div>
+                <h2 class="report-doc-title" id="repTitle"></h2>
+                <div class="report-doc-meta" id="repMeta"></div>
+              </div>
+
+              <div class="report-section">
+                <h3>1. 면담 핵심 요약</h3>
+                <p id="repSummary" contenteditable="true" aria-label="면담 핵심 요약 편집"></p>
+              </div>
+
+              <div class="report-section">
+                <h3>2. 목표 달성 현황 및 주요 강점</h3>
+                <p id="repAchievements" contenteditable="true" aria-label="목표 달성 및 강점 편집"></p>
+              </div>
+
+              <div class="report-section">
+                <h3>3. 개선 필요사항 및 실행 과제</h3>
+                <div class="table-wrap" style="display: block;">
+                  <table class="action-table">
+                    <thead>
+                      <tr>
+                        <th style="width: 24%;">개선 영역</th>
+                        <th>구체적 실행 방안</th>
+                        <th style="width: 22%;">점검 주기·기한</th>
+                      </tr>
+                    </thead>
+                    <tbody id="repActionsBody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="report-section">
+                <h3>4. 평가자 및 조직 지원 계획</h3>
+                <p id="repSupport" contenteditable="true" aria-label="지원 계획 편집"></p>
+              </div>
+
+              <div class="report-section">
+                <h3>5. 종합 당부 및 마무리 코멘트</h3>
+                <p id="repClosing" contenteditable="true" aria-label="마무리 코멘트 편집"></p>
+              </div>
+
+              <p class="no-print admin-only" id="fbEditHint" style="margin-top: 20px; font-size: 0.8125rem; color: var(--text-muted);">
+                본문 문단을 클릭하면 내용을 직접 수정할 수 있으며, 수정 후 <strong>이 보고서 기록에 저장</strong>을 누르면 면담 이력과 함께 보관됩니다.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: GUIDE & DATA MANAGEMENT -->
+      <section id="view-guide" data-section="guide" style="display: none;">
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">대상자별 성과면담 운영 가이드</h2>
+                <p class="panel-subtitle">20~50대 모든 구성원이 동일 기준으로 활용할 수 있는 실무 절차입니다.</p>
+              </div>
+            </div>
+            <div class="panel-body" style="display: flex; flex-direction: column; gap: 20px;">
+              <div>
+                <h3 style="margin: 0 0 6px; font-size: 1rem; color: var(--blue-600);">01. 평가자 (팀장 · 부서장)</h3>
+                <p style="margin: 0; font-size: 0.9375rem; color: var(--text-secondary);">
+                  면담 전 피평가자의 목표 달성 자료를 확인하고, 면담 시 구체적인 업무 사례를 바탕으로 강점과 개선 필요사항을 기록합니다. 면담 종료 후 <strong>AI 피드백 보고서</strong>를 생성해 3일 이내 피평가자에게 공유합니다.
+                </p>
+              </div>
+              <div style="border-top: 1px solid var(--border-hairline); padding-top: 16px;">
+                <h3 style="margin: 0 0 6px; font-size: 1rem; color: var(--blue-600);">02. 피평가자 (구성원)</h3>
+                <p style="margin: 0; font-size: 0.9375rem; color: var(--text-secondary);">
+                  전달받은 피드백 보고서에서 개선 실행 과제와 점검 기한을 확인하고, 평가자에게 요청할 지원 사항이나 교육 필요 내역을 명확히 기록으로 남깁니다.
+                </p>
+              </div>
+              <div style="border-top: 1px solid var(--border-hairline); padding-top: 16px;">
+                <h3 style="margin: 0 0 6px; font-size: 1rem; color: var(--orange-600);">03. 성과면담제도 운영 총괄 담당자</h3>
+                <p style="margin: 0; font-size: 0.9375rem; color: var(--text-secondary);">
+                  <strong>분석 및 통계</strong> 메뉴에서 연도·분기별 면담 실시 추세와 부서별 개선 필요 항목 분포를 점검하고, 공통적으로 나타나는 역량 공백에 대해 사내 교육·워크숍 과정을 설계합니다.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">데이터 백업 및 단일 HTML 파일 배포</h2>
+                <p class="panel-subtitle">브라우저 저장소(LocalStorage)에 보관된 면담 기록을 백업하거나 복원합니다.</p>
+              </div>
+            </div>
+            <div class="panel-body" style="display: flex; flex-direction: column; gap: 16px;">
+              <div class="notice-box notice-info">
+                모든 면담 기록과 저장된 피드백 보고서는 현재 사용 중인 브라우저에 자동 저장됩니다. 다른 PC로 데이터를 옮기거나 보관하려면 아래 JSON 백업 기능을 이용하세요.
+              </div>
+
+              <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                <button type="button" class="btn btn-primary btn-sm" id="btnExportJson">전체 데이터 백업 (JSON)</button>
+                <label class="btn btn-secondary btn-sm" for="importJsonFile" style="cursor: pointer;">
+                  백업 파일 불러오기
+                  <input type="file" id="importJsonFile" accept=".json" class="sr-only" />
+                </label>
+                <button type="button" class="btn btn-secondary btn-sm" id="btnResetDemoData">기본 예시 데이터 복원</button>
+              </div>
+
+              <div style="border-top: 1px solid var(--border-hairline); padding-top: 16px;">
+                <h3 style="margin: 0 0 6px; font-size: 0.9375rem;">단일 HTML 파일 실행 안내</h3>
+                <p style="margin: 0; font-size: 0.875rem; color: var(--text-secondary);">
+                  상단의 <strong>단일 HTML 저장</strong> 버튼을 누르면 별도 설치 없이 PC·모바일 브라우저에서 바로 열리는 단일 HTML 파일(<code>성과면담_관리_도우미.html</code>)로 내려받을 수 있습니다. AI 피드백 보고서 자동 생성 기능은 서버 연결 상태에서 동작하며, 오프라인 단일 파일에서는 입력된 면담 내용을 바탕으로 기본 보고서 서식을 자동 구성합니다.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>성과면담 관리 도우미 · 근무성적평가 면담 기록 및 피드백 관리</span>
+      <span id="footerRecordCount" class="tabular-nums"></span>
+    </footer>
+    </div><!-- /#appShell -->
+
+    <!-- Modal: Create / Edit Interview Record -->
+    <div class="modal-backdrop" id="recordModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-dialog">
+        <div class="modal-head">
+          <h2 id="modalTitle">새 성과면담 기록 등록</h2>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnCloseModal" aria-label="창 닫기">닫기</button>
+        </div>
+
+        <form id="recordForm" class="modal-body">
+          <input type="hidden" id="recId" />
+
+          <div class="form-section">
+            <h3 class="form-section-title">1. 평가자 및 피평가자 인적사항</h3>
+            <p class="form-section-desc">면담을 주관하는 평가자와 대상 피평가자의 기본 정보를 입력합니다.</p>
+
+            <div class="form-grid-3" style="margin-bottom: 16px;">
+              <div class="field">
+                <label class="field-label" for="evaluatorName">평가자 성명<span class="field-req">*</span></label>
+                <input type="text" id="evaluatorName" class="input" required placeholder="예: 김도현" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="evaluatorDept">평가자 소속 부서<span class="field-req">*</span></label>
+                <input type="text" id="evaluatorDept" class="input" required placeholder="예: 경영기획본부" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="evaluatorRole">평가자 직위·직급</label>
+                <input type="text" id="evaluatorRole" class="input" placeholder="예: 본부장 / 팀장" />
+              </div>
+            </div>
+
+            <div class="form-grid-3">
+              <div class="field">
+                <label class="field-label" for="evaluateeName">피평가자 성명<span class="field-req">*</span></label>
+                <input type="text" id="evaluateeName" class="input" required placeholder="예: 박서연" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="evaluateeDept">피평가자 소속 부서<span class="field-req">*</span></label>
+                <input type="text" id="evaluateeDept" class="input" required placeholder="예: 전략기획팀" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="evaluateeRole">피평가자 직위·직급</label>
+                <input type="text" id="evaluateeRole" class="input" placeholder="예: 과장 / 선임" />
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3 class="form-section-title">2. 성과면담 일시 및 장소</h3>
+            <p class="form-section-desc">실제 면담이 진행된 날짜, 시간, 장소 및 평가 구분을 기록합니다.</p>
+
+            <div class="form-grid-3" style="margin-bottom: 16px;">
+              <div class="field">
+                <label class="field-label" for="interviewDate">면담 일자<span class="field-req">*</span></label>
+                <input type="date" id="interviewDate" class="input" required />
+              </div>
+              <div class="field">
+                <label class="field-label" for="interviewTime">면담 시간</label>
+                <input type="time" id="interviewTime" class="input" value="14:00" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="interviewLocation">면담 장소<span class="field-req">*</span></label>
+                <input type="text" id="interviewLocation" class="input" required placeholder="예: 본관 3층 소회의실 B / 화상회의" />
+              </div>
+            </div>
+
+            <div class="form-grid-3">
+              <div class="field">
+                <label class="field-label" for="interviewType">면담 구분<span class="field-req">*</span></label>
+                <select id="interviewType" class="select" required>
+                  <option value="상반기 중간면담">상반기 중간면담</option>
+                  <option value="하반기 본면담">하반기 본면담</option>
+                  <option value="연말 종합면담">연말 종합면담</option>
+                  <option value="수시 코칭면담">수시 코칭면담</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="ratingGrade">평가 등급</label>
+                <select id="ratingGrade" class="select">
+                  <option value="S">S (탁월)</option>
+                  <option value="A" selected>A (우수)</option>
+                  <option value="B">B (보통)</option>
+                  <option value="C">C (노력필요)</option>
+                  <option value="D">D (미흡)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="score">평가 점수 (0~100점)</label>
+                <input type="number" id="score" class="input tabular-nums" min="0" max="100" value="85" />
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3 class="form-section-title">3. 성과면담 주요내용</h3>
+            <p class="form-section-desc">목표 달성 결과, 강점, 피평가자가 개선이 필요한 사항 및 지원 계획을 작성합니다.</p>
+
+            <div class="field" style="margin-bottom: 16px;">
+              <label class="field-label" for="goalAchievement">목표 달성 현황 및 주요 성과<span class="field-req">*</span></label>
+              <textarea
+                id="goalAchievement"
+                class="textarea"
+                required
+                placeholder="핵심 성과지표(KPI) 달성률, 완료한 주요 과제 및 정량적 성과를 구체적으로 입력하세요."
+              ></textarea>
+            </div>
+
+            <div class="field" style="margin-bottom: 16px;">
+              <label class="field-label" for="strengths">강점 및 우수 역량</label>
+              <textarea
+                id="strengths"
+                class="textarea"
+                style="min-height: 80px;"
+                placeholder="업무 수행 과정에서 드러난 강점, 모범 사례, 긍정적 기여 사항을 입력하세요."
+              ></textarea>
+            </div>
+
+            <div class="field" style="margin-bottom: 16px;">
+              <span class="field-label">개선이 필요한 역량 영역 (복수 선택 가능)</span>
+              <div class="check-grid" id="improvementCheckGrid"></div>
+            </div>
+
+            <div class="field" style="margin-bottom: 16px;">
+              <label class="field-label" for="improvements">개선이 필요한 사항 상세 내용<span class="field-req">*</span></label>
+              <textarea
+                id="improvements"
+                class="textarea"
+                required
+                placeholder="보완이 필요한 업무 방식, 역량, 협업 이슈 및 향후 개선 방향을 구체적으로 기록하세요."
+              ></textarea>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="field">
+                <label class="field-label" for="supportPlan">평가자 · 조직 지원 계획</label>
+                <textarea
+                  id="supportPlan"
+                  class="textarea"
+                  style="min-height: 80px;"
+                  placeholder="교육 지원, 업무 배분 조정, 멘토링 등 조직 차원의 지원 계획을 입력하세요."
+                ></textarea>
+              </div>
+              <div class="field">
+                <label class="field-label" for="nextInterviewDate">차기 점검 면담 예정일</label>
+                <input type="date" id="nextInterviewDate" class="input" />
+                <span class="field-hint">개선 과제 이행 여부를 점검할 다음 면담 일자를 지정합니다.</span>
+              </div>
+            </div>
+          </div>
+        </form>
+
+        <div class="modal-foot">
+          <button type="button" class="btn btn-secondary" id="btnCancelModal">취소</button>
+          <button type="submit" form="recordForm" class="btn btn-primary" id="btnSaveRecord">면담 기록 저장</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Detail Preview -->
+    <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+      <div class="modal-dialog">
+        <div class="modal-head">
+          <h2 id="detailTitle">성과면담 상세 기록</h2>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnCloseDetail">닫기</button>
+        </div>
+        <div class="modal-body" id="detailModalBody" style="padding: 24px;"></div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-secondary admin-only" id="btnDetailEdit">수정하기</button>
+          <button type="button" class="btn btn-primary" id="btnDetailToFeedback">피드백 보고서 보기</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast-region" id="toastRegion" aria-live="polite"></div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var STORAGE_KEY = "perf_interview_records_v1";
+        var IMPROVEMENT_CATEGORIES = [
+          "업무 일정·기한 관리",
+          "유관부서 협업·소통",
+          "보고서·문서 완성도",
+          "문제해결·기획력",
+          "직무 전문성·학습",
+          "리더십·책임감",
+        ];
+
+        var SEED_RECORDS = [
+          {
+            id: "rec-2024-01",
+            evaluatorName: "김도현",
+            evaluatorDept: "경영기획본부",
+            evaluatorRole: "본부장",
+            evaluateeName: "박서연",
+            evaluateeDept: "전략기획팀",
+            evaluatorNote: "",
+            evaluateeRole: "과장",
+            interviewDate: "2024-06-18",
+            interviewTime: "14:00",
+            interviewLocation: "본관 3층 소회의실 A",
+            interviewType: "상반기 중간면담",
+            ratingGrade: "B",
+            score: 81,
+            goalAchievement: "상반기 전사 KPI 점검 체계 개편 과제를 기한 내 완료(달성률 92%)하고 신규 예산 편성 가이드를 수립함.",
+            strengths: "복잡한 재무 데이터를 빠르게 구조화하고 경영진 의사결정용 요약 자료를 적시에 제공함.",
+            improvementCategories: ["유관부서 협업·소통", "업무 일정·기한 관리"],
+            improvements: "현업 부서 의견 수렴 일정이 촉박해 막판 수정 요청이 빈번했음. 초안 배포를 최소 5영업일 앞당길 필요가 있음.",
+            supportPlan: "부서 간 사전 협의체(월 1회) 참여 권한 부여 및 일정 관리 템플릿 공유.",
+            nextInterviewDate: "2024-11-20",
+            savedReport: {
+              title: "2024년 상반기 중간면담 피드백 보고서 — 박서연 과장",
+              executiveSummary:
+                "박서연 과장은 2024년 상반기 중간면담에서 전사 KPI 점검 체계 개편 과제를 92% 달성하고 신규 예산 편성 가이드를 수립하여 B등급(81점)을 기록하였습니다. 재무 데이터 구조화 역량이 돋보였으나, 현업 부서 의견 수렴 일정 여유 확보가 핵심 보완 과제로 도출되었습니다.",
+              achievementReview:
+                "[목표 달성 현황]\n상반기 핵심 과제인 전사 KPI 점검 체계 개편을 기한 내 완료(달성률 92%)하고 신규 예산 편성 가이드를 적시에 배포하였습니다.\n\n[주요 강점]\n복잡한 재무 지표를 명확히 구조화하여 경영진 의사결정용 요약 보고서를 신속하게 작성하는 분석 역량이 우수합니다.",
+              actionItems: [
+                {
+                  area: "유관부서 협업·소통",
+                  action: "현업 부서 의견 수렴을 위한 초안 배포를 기존보다 최소 5영업일 앞당겨 사전 조율 진행",
+                  timeline: "2024-09-30까지 정착",
+                },
+                {
+                  area: "업무 일정·기한 관리",
+                  action: "부서 간 사전 협의체(월 1회) 일정을 기준으로 역산 마일스톤 관리표 운영",
+                  timeline: "2024-11-20 중간점검",
+                },
+              ],
+              supportPlanSummary:
+                "경영기획본부는 박서연 과장이 유관부서와 직접 일정을 조율할 수 있도록 월간 사전 협의체 참여 권한을 부여하고 표준 일정 관리 템플릿을 제공합니다.",
+              closingMessage:
+                "탄탄한 데이터 분석력을 바탕으로 사전 소통 리드타임을 확보한다면 하반기에는 더욱 완성도 높은 전략 기획 성과를 창출할 수 있을 것입니다.",
+            },
+          },
+          {
+            id: "rec-2024-02",
+            evaluatorName: "이정훈",
+            evaluatorDept: "디지털사업실",
+            evaluatorRole: "실장",
+            evaluateeName: "최민재",
+            evaluateeDept: "서비스운영팀",
+            evaluateeRole: "대리",
+            interviewDate: "2024-11-25",
+            interviewTime: "10:30",
+            interviewLocation: "별관 2층 미팅룸 3",
+            interviewType: "연말 종합면담",
+            ratingGrade: "A",
+            score: 86,
+            goalAchievement: "고객 민원 응대 평균 처리 시간을 34시간에서 19시간으로 단축하고 FAQ 자동 응답 시나리오 40건을 구축함.",
+            strengths: "현장 CS 이슈의 원인을 끝까지 추적해 재발 방지 대책을 신속히 실행하는 책임감이 우수함.",
+            improvementCategories: ["보고서·문서 완성도", "문제해결·기획력"],
+            improvements: "개선 결과를 경영진 보고용 문서로 정리할 때 핵심 지표 변화와 비용 절감 효과를 구조적으로 제시하는 역량 보완이 필요함.",
+            supportPlan: "사내 비즈니스 리포팅 워크숍 수강 지원 및 주간 보고서 사전 리뷰 진행.",
+            nextInterviewDate: "2025-06-15",
+            savedReport: {
+              title: "2024년 연말 종합면담 피드백 보고서 — 최민재 대리",
+              executiveSummary:
+                "최민재 대리는 고객 민원 응대 평균 처리 시간을 34시간에서 19시간으로 44% 단축하고 FAQ 자동 응답 시나리오 40건을 구축하여 A등급(86점)을 받았습니다. 현장 문제 해결에 대한 높은 책임감이 강점이며, 향후 성과의 경영진 보고용 문서화 역량을 높이는 데 집중하고자 합니다.",
+              achievementReview:
+                "[목표 달성 현황]\n민원 처리 리드타임 대폭 감축(34시간→19시간) 및 FAQ 자동화 40건 구축으로 서비스 운영 효율을 실질적으로 제고하였습니다.\n\n[주요 강점]\n단순 민원 처리를 넘어 근본 원인을 추적하고 재발 방지 대책까지 완결 짓는 주인의식과 실행력이 탁월합니다.",
+              actionItems: [
+                {
+                  area: "보고서·문서 완성도",
+                  action: "핵심 지표 변화율과 비용 절감 효과를 첫 페이지 요약(Executive Summary)으로 구조화하여 작성",
+                  timeline: "매주 금요일 주간보고 적용",
+                },
+                {
+                  area: "문제해결·기획력",
+                  action: "CS 데이터를 유형별로 분류해 분기별 서비스 개선 기획안 1건 이상 도출",
+                  timeline: "2025-06-15 점검",
+                },
+              ],
+              supportPlanSummary:
+                "디지털사업실은 사내 비즈니스 리포팅 워크숍 수강을 우선 지원하고, 실장과의 주간 보고서 사전 리뷰 세션을 통해 문서 구조화 피드백을 제공합니다.",
+              closingMessage:
+                "현장에서 만들어 낸 뛰어난 개선 실적이 조직 전체에 설득력 있게 전달될 수 있도록 보고 역량까지 함께 성장시키길 기대합니다.",
+            },
+          },
+          {
+            id: "rec-2025-01",
+            evaluatorName: "김도현",
+            evaluatorDept: "경영기획본부",
+            evaluatorRole: "본부장",
+            evaluateeName: "박서연",
+            evaluateeDept: "전략기획팀",
+            evaluateeRole: "과장",
+            interviewDate: "2025-06-19",
+            interviewTime: "15:00",
+            interviewLocation: "본관 3층 소회의실 B",
+            interviewType: "상반기 중간면담",
+            ratingGrade: "A",
+            score: 88,
+            goalAchievement: "전년 지적되었던 현업 사전 협의 프로세스를 정착시켜 예산 심의 반려율을 18%에서 4%로 감소시킴.",
+            strengths: "유관부서 담당자들과의 사전 조율 능력이 눈에 띄게 향상되었으며, 데이터 기반 설득력이 탄탄함.",
+            improvementCategories: ["리더십·책임감"],
+            improvements: "팀 내 후배 사원 2명의 업무 검토 및 코칭 비중을 높여 팀 전체 산출물 품질을 상향 평준화할 필요가 있음.",
+            supportPlan: "팀 내 중간관리자 리더십 코칭 과정 연계 및 주니어 멘토 역할 부여.",
+            nextInterviewDate: "2025-11-26",
+            savedReport: {
+              title: "2025년 상반기 중간면담 피드백 보고서 — 박서연 과장",
+              executiveSummary:
+                "박서연 과장은 전년 면담에서 도출된 사전 협의 과제를 성공적으로 정착시켜 예산 심의 반려율을 18%에서 4%로 크게 낮추며 A등급(88점)을 달성하였습니다. 이제 개인의 실무 역량을 넘어 팀 내 주니어 구성원 코칭 및 리더십 발휘로 역할을 확장할 시점입니다.",
+              achievementReview:
+                "[목표 달성 현황]\n현업 사전 협의 프로세스를 표준화·정착시켜 예산 심의 반려율 14%p 개선(18%→4%)이라는 가시적 성과를 거두었습니다.\n\n[주요 강점]\n전년 피드백을 실제 업무 개선으로 연결한 실행력과 유관부서와의 데이터 기반 협업 조율 능력이 크게 성장하였습니다.",
+              actionItems: [
+                {
+                  area: "리더십·책임감",
+                  action: "팀 내 주니어 사원 2명의 주간 산출물 사전 리뷰 및 월 2회 1:1 업무 코칭 진행",
+                  timeline: "2025-11-26 하반기 면담 점검",
+                },
+              ],
+              supportPlanSummary:
+                "경영기획본부는 중간관리자 리더십 코칭 교육 과정을 연계 지원하고, 팀 내 공식 멘토 역할을 부여해 관리 역량 발휘를 뒷받침합니다.",
+              closingMessage:
+                "전년 개선 과제를 훌륭히 극복한 것처럼, 하반기에는 팀 전체의 역량을 끌어올리는 핵심 중간관리자로 자리매김하길 응원합니다.",
+            },
+          },
+          {
+            id: "rec-2025-02",
+            evaluatorName: "윤혜진",
+            evaluatorDept: "인재개발실",
+            evaluatorRole: "팀장",
+            evaluateeName: "정우성",
+            evaluateeDept: "인사운영팀",
+            evaluateeRole: "주임",
+            interviewDate: "2025-11-24",
+            interviewTime: "11:00",
+            interviewLocation: "화상회의 (Zoom)",
+            interviewType: "하반기 본면담",
+            ratingGrade: "B",
+            score: 79,
+            goalAchievement: "신규 입사자 온보딩 프로그램 4회차를 무사고로 운영 완료하고 교육 만족도 4.4/5.0 달성.",
+            strengths: "신규 입사자들과의 라포 형성이 빠르고 행사 현장 운영 돌발 상황에 침착하게 대처함.",
+            improvementCategories: ["업무 일정·기한 관리", "직무 전문성·학습"],
+            improvements: "근로기준법 개정 및 사내 규정 업데이트 사항의 사전 학습이 다소 늦어 안내 문구 수정이 발생함. 월간 법령 브리핑 정리 습관이 필요함.",
+            supportPlan: "노무 실무 심화 외부 교육비 전액 지원 및 규정 변경 체크리스트 공동 관리.",
+            nextInterviewDate: "2026-06-10",
+            savedReport: {
+              title: "2025년 하반기 본면담 피드백 보고서 — 정우성 주임",
+              executiveSummary:
+                "정우성 주임은 신규 입사자 온보딩 프로그램 4회차를 안정적으로 운영하여 교육 만족도 4.4/5.0을 달성하며 B등급(79점)을 기록하였습니다. 뛰어난 현장 대응력에 더해, 인사·노무 법령 및 사내 규정 변경사항을 사전에 점검하는 전문성 보완이 향후 과제로 도출되었습니다.",
+              achievementReview:
+                "[목표 달성 현황]\n온보딩 프로그램 4회차 무사고 운영 및 참가자 만족도 4.4/5.0 기록으로 신규 구성원의 초기 적응에 크게 기여하였습니다.\n\n[주요 강점]\n대상자와의 빠른 소통 형성과 현장 운영 중 발생하는 돌발 변수에 대한 침착한 대처 능력이 돋보입니다.",
+              actionItems: [
+                {
+                  area: "직무 전문성·학습",
+                  action: "매월 마지막 주 근로기준법·사내 규정 개정사항 요약 브리핑 노트 작성 및 팀 공유",
+                  timeline: "월 1회 정기 실행",
+                },
+                {
+                  area: "업무 일정·기한 관리",
+                  action: "온보딩 안내문 발송 7영업일 전 규정 적합성 체크리스트 사전 점검 완료",
+                  timeline: "2026-06-10 상반기 점검",
+                },
+              ],
+              supportPlanSummary:
+                "인재개발실은 노무 실무 심화 외부 교육 비용을 전액 지원하고, 인사운영팀과 규정 변경 체크리스트를 공동 관리합니다.",
+              closingMessage:
+                "현장 소통 강점에 정확한 노무 전문성이 더해진다면 인사운영 핵심 인재로 빠르게 성장할 수 있을 것입니다.",
+            },
+          },
+          {
+            id: "rec-2026-01",
+            evaluatorName: "김도현",
+            evaluatorDept: "경영기획본부",
+            evaluatorRole: "본부장",
+            evaluateeName: "박서연",
+            evaluateeDept: "전략기획팀",
+            evaluateeRole: "차장",
+            interviewDate: "2026-06-17",
+            interviewTime: "14:30",
+            interviewLocation: "본관 3층 소회의실 A",
+            interviewType: "상반기 중간면담",
+            ratingGrade: "S",
+            score: 93,
+            goalAchievement: "중장기 경영전략 3개년 로드맵 수립을 주도하고 신규 사업성 검토 기준 100% 표준화를 달성함.",
+            strengths: "전략적 통찰과 팀원 코칭을 균형 있게 수행하여 차세대 리더로서의 신뢰도가 매우 높음.",
+            improvementCategories: ["직무 전문성·학습"],
+            improvements: "AI 기반 경영 시뮬레이션 도구 활용 역량을 팀 전체로 확산시키는 파일럿 과제를 하반기에 추진하면 더욱 좋겠음.",
+            supportPlan: "신기술 전략 세미나 참가 지원 및 전사 태스크포스(TF) 공동 간사 추천.",
+            nextInterviewDate: "2026-11-25",
+            savedReport: {
+              title: "2026년 상반기 중간면담 피드백 보고서 — 박서연 차장",
+              executiveSummary:
+                "박서연 차장은 중장기 경영전략 3개년 로드맵 수립을 주도하고 신규 사업성 검토 기준 100% 표준화를 완수하여 최고 등급인 S등급(93점)을 달성하였습니다. 전략 기획과 팀 코칭의 균형이 탁월하며, 하반기에는 AI 기반 경영 시뮬레이션 역량을 팀으로 확산하는 혁신 과제 추진을 기대합니다.",
+              achievementReview:
+                "[목표 달성 현황]\n3개년 중장기 경영전략 로드맵 수립 총괄 및 신규 사업성 검토 기준 100% 표준화 달성을 통해 전사 의사결정 체계를 고도화하였습니다.\n\n[주요 강점]\n전사적 관점의 전략적 통찰과 후배 구성원에 대한 체계적 코칭을 겸비하여 조직 내 신뢰가 매우 높습니다.",
+              actionItems: [
+                {
+                  area: "직무 전문성·학습",
+                  action: "AI 기반 경영·재무 시뮬레이션 도구를 활용한 파일럿 분석 과제 1건 기획 및 팀 내 공유 세션 운영",
+                  timeline: "2026-11-25 연말 면담 점검",
+                },
+              ],
+              supportPlanSummary:
+                "경영기획본부는 최신 AI 전략 세미나 참가를 지원하고, 전사 디지털 혁신 TF 공동 간사 역할을 추천하여 영향력을 넓힐 수 있도록 돕습니다.",
+              closingMessage:
+                "지속적인 자기 혁신으로 해마다 한 단계씩 도약하는 모범적인 성장 궤적을 보여주고 계십니다. 하반기 파일럿 과제도 기대하겠습니다.",
+            },
+          },
+          {
+            id: "rec-2026-02",
+            evaluatorName: "이정훈",
+            evaluatorDept: "디지털사업실",
+            evaluatorRole: "실장",
+            evaluateeName: "한지민",
+            evaluateeDept: "데이터분석팀",
+            evaluateeRole: "선임",
+            interviewDate: "2026-11-28",
+            interviewTime: "16:00",
+            interviewLocation: "본관 5층 회의실 C",
+            interviewType: "연말 종합면담",
+            ratingGrade: "A",
+            score: 89,
+            goalAchievement: "부서별 성과 대시보드 자동화 파이프라인을 구축해 월간 리포트 취합 시간을 16시간에서 2시간으로 단축함.",
+            strengths: "데이터 정합성 검증이 꼼꼼하고 현업 비전문가 눈높이에 맞춘 시각화 설계 능력이 탁월함.",
+            improvementCategories: ["유관부서 협업·소통", "업무 일정·기한 관리"],
+            improvements: "다수의 요청이 동시에 몰릴 때 우선순위 합의 없이 모두 수용해 야근이 잦아지는 경향이 있음. 요청 접수 기준(SLA) 명확화가 필요함.",
+            supportPlan: "요청 티켓 우선순위 협의 기준 수립 지원 및 실무 조율 권한 위임.",
+            nextInterviewDate: "2027-06-15",
+            savedReport: {
+              title: "2026년 연말 종합면담 피드백 보고서 — 한지민 선임",
+              executiveSummary:
+                "한지민 선임은 부서별 성과 대시보드 자동화 파이프라인을 구축해 월간 리포트 취합 시간을 16시간에서 2시간으로 87.5% 단축하며 A등급(89점)을 달성하였습니다. 뛰어난 데이터 정합성과 시각화 역량이 강점이며, 과도한 업무 집중을 막기 위한 요청 우선순위 기준(SLA) 정립이 핵심 개선 과제입니다.",
+              achievementReview:
+                "[목표 달성 현황]\n자동화 파이프라인 구축을 통해 월간 성과 리포트 취합 공수를 16시간에서 2시간으로 대폭 절감하였습니다.\n\n[주요 강점]\n데이터 검증의 정확성이 높고 비개발 부서 담당자도 즉시 이해할 수 있는 직관적인 시각화 설계 능력을 보유하고 있습니다.",
+              actionItems: [
+                {
+                  area: "유관부서 협업·소통",
+                  action: "유관부서 데이터 요청 접수 시 예상 소요 공수 및 납기 기준(SLA) 안내 템플릿 적용",
+                  timeline: "2027-02-01부터 전면 적용",
+                },
+                {
+                  area: "업무 일정·기한 관리",
+                  action: "긴급 요청과 정기 과제를 구분해 주간 업무량 상한을 설정하고 초과 시 실장과 우선순위 조율",
+                  timeline: "2027-06-15 상반기 점검",
+                },
+              ],
+              supportPlanSummary:
+                "디지털사업실은 데이터 요청 티켓 우선순위 협의 기준을 공식 수립하고, 한지민 선임에게 일정 조율 권한을 위임하여 지속 가능한 업무 환경을 지원합니다.",
+              closingMessage:
+                "탁월한 기술 역량에 체계적인 일정·요청 관리 기준이 더해지면 번아웃 없이 더 큰 분석 임팩트를 만들어낼 수 있을 것입니다.",
+            },
+          },
+        ];
+
+        var state = {
+          role: null, // null (role gate) | "user" | "admin"
+          records: [],
+          currentView: "records",
+          searchQuery: "",
+          filterYear: "all",
+          filterType: "all",
+          trendMode: "year",
+          currentDetailId: null,
+          currentReport: null,
+          currentReportRecordId: null,
+          isGeneratingFeedback: false,
+          isGeneratingBrief: false,
+        };
+
+        /* Utilities */
+        function escapeHtml(str) {
+          if (str === null || str === undefined) return "";
+          return String(str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+        }
+
+        function showToast(message) {
+          var region = document.getElementById("toastRegion");
+          var toast = document.createElement("div");
+          toast.className = "toast";
+          toast.textContent = message;
+          region.appendChild(toast);
+          setTimeout(function () {
+            if (toast.parentNode) toast.parentNode.removeChild(toast);
+          }, 3200);
+        }
+
+        function loadRecords() {
+          try {
+            var raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) {
+              var embeddedEl = document.getElementById("embeddedRecordsJson");
+              if (embeddedEl && embeddedEl.textContent) {
+                try {
+                  var embedded = JSON.parse(embeddedEl.textContent);
+                  if (Array.isArray(embedded) && embedded.length > 0) {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(embedded));
+                    return embedded;
+                  }
+                } catch (errEmbed) {}
+              }
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED_RECORDS));
+              return JSON.parse(JSON.stringify(SEED_RECORDS));
+            }
+            var parsed = JSON.parse(raw);
+            if (!Array.isArray(parsed)) return JSON.parse(JSON.stringify(SEED_RECORDS));
+
+            // Backfill savedReport for existing seed records if previously saved without one
+            var seedMap = {};
+            SEED_RECORDS.forEach(function (sr) {
+              seedMap[sr.id] = sr;
+            });
+            var updated = false;
+            parsed = parsed.map(function (item) {
+              if (!item.savedReport && seedMap[item.id] && seedMap[item.id].savedReport) {
+                updated = true;
+                item.savedReport = JSON.parse(JSON.stringify(seedMap[item.id].savedReport));
+              }
+              return item;
+            });
+            if (updated) {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+            }
+            return parsed;
+          } catch (e) {
+            return JSON.parse(JSON.stringify(SEED_RECORDS));
+          }
+        }
+
+        function saveRecords() {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state.records));
+          } catch (e) {
+            showToast("브라우저 저장 공간에 기록을 저장하지 못했습니다.");
+          }
+        }
+
+        function sortRecordsDesc(list) {
+          return list.slice().sort(function (a, b) {
+            return (b.interviewDate || "").localeCompare(a.interviewDate || "");
+          });
+        }
+
+        /* Role Gate & Role Switching */
+        function applyRoleUI(role) {
+          state.role = role;
+          var gate = document.getElementById("roleGateScreen");
+          var shell = document.getElementById("appShell");
+
+          if (!role) {
+            gate.style.display = "flex";
+            shell.style.display = "none";
+            return;
+          }
+
+          gate.style.display = "none";
+          shell.style.display = "block";
+
+          var isAdmin = role === "admin";
+          var adminEls = document.querySelectorAll(".admin-only");
+          for (var i = 0; i < adminEls.length; i++) {
+            if (isAdmin) {
+              adminEls[i].style.removeProperty("display");
+            } else {
+              adminEls[i].style.display = "none";
+            }
+          }
+
+          var userEls = document.querySelectorAll(".user-only");
+          for (var j = 0; j < userEls.length; j++) {
+            if (!isAdmin) {
+              userEls[j].style.removeProperty("display");
+            } else {
+              userEls[j].style.display = "none";
+            }
+          }
+
+          document.getElementById("navFeedbackLabel").textContent = isAdmin
+            ? "AI 피드백 보고서"
+            : "피드백 보고서 조회";
+          document.getElementById("mobileFeedbackLabel").textContent = isAdmin
+            ? "AI 피드백"
+            : "피드백 조회";
+
+          document.getElementById("fbPanelTitle").textContent = isAdmin
+            ? "피드백 보고서 작성 설정"
+            : "피드백 보고서 조회 대상 선택";
+          document.getElementById("fbPanelSubtitle").textContent = isAdmin
+            ? "면담 기록을 선택하면 내용에 맞춰 보고서가 채워지며, AI로 정밀 다듬기가 가능합니다."
+            : "조회할 성과면담 기록을 선택하면 작성된 피드백 보고서를 바로 확인할 수 있습니다.";
+
+          var editableIds = ["repSummary", "repAchievements", "repSupport", "repClosing"];
+          for (var k = 0; k < editableIds.length; k++) {
+            var el = document.getElementById(editableIds[k]);
+            if (el) el.setAttribute("contenteditable", isAdmin ? "true" : "false");
+          }
+
+          switchView("records");
+          renderRecords();
+        }
+
+        /* Navigation & View Switching */
+        var VIEW_META_ADMIN = {
+          records: {
+            title: "성과면담 기록 및 이력 관리",
+            desc: "근무성적평가를 위한 평가자-피평가자 면담 일시, 장소, 주요 논의사항을 체계적으로 기록하고 관리합니다.",
+          },
+          analytics: {
+            title: "성과면담 내용 분석 및 통계관리",
+            desc: "연간·분기별 면담 실시 추세와 피평가자가 개선이 필요한 사항을 한눈에 분석합니다.",
+          },
+          feedback: {
+            title: "성과면담 AI 피드백 보고서 작성",
+            desc: "기록된 면담 내용을 바탕으로 대상별(피평가자·평가자·총괄담당자) 맞춤 피드백 보고서를 생성합니다.",
+          },
+          guide: {
+            title: "성과면담 운영 가이드 및 데이터 관리",
+            desc: "역할별 성과면담 표준 절차와 데이터 백업·단일 HTML 파일 배포 기능을 안내합니다.",
+          },
+        };
+
+        var VIEW_META_USER = {
+          records: {
+            title: "성과면담 내용 조회",
+            desc: "실시된 성과면담의 일시, 장소, 목표 달성 평가 및 개선 필요사항을 조회합니다.",
+          },
+          feedback: {
+            title: "성과면담 피드백 보고서 조회",
+            desc: "성과면담 기록에 맞춰 작성된 피드백 보고서를 열람하고 인쇄·저장할 수 있습니다.",
+          },
+        };
+
+        function switchView(viewName) {
+          var isAdmin = state.role === "admin";
+          var metaMap = isAdmin ? VIEW_META_ADMIN : VIEW_META_USER;
+          if (!metaMap[viewName]) viewName = "records";
+          state.currentView = viewName;
+
+          var sections = document.querySelectorAll("[data-section]");
+          for (var i = 0; i < sections.length; i++) {
+            sections[i].style.display =
+              sections[i].getAttribute("data-section") === viewName ? "block" : "none";
+          }
+
+          var navButtons = document.querySelectorAll("[data-view]");
+          for (var j = 0; j < navButtons.length; j++) {
+            var btnView = navButtons[j].getAttribute("data-view");
+            if (btnView === viewName) {
+              navButtons[j].setAttribute("aria-current", "page");
+            } else {
+              navButtons[j].removeAttribute("aria-current");
+            }
+          }
+
+          document.getElementById("pageTitle").textContent = metaMap[viewName].title;
+          document.getElementById("pageDesc").textContent = metaMap[viewName].desc;
+
+          if (viewName === "analytics" && isAdmin) {
+            renderAnalytics();
+          } else if (viewName === "feedback") {
+            renderFeedbackSelector();
+          }
+        }
+
+        /* KPI Strip */
+        function renderKpiStrip() {
+          var records = state.records;
+          var total = records.length;
+          var evaluatees = {};
+          var scoreSum = 0;
+          var scoreCount = 0;
+          var impCount = 0;
+
+          for (var i = 0; i < records.length; i++) {
+            var r = records[i];
+            if (r.evaluateeName) evaluatees[r.evaluateeName + "|" + (r.evaluateeDept || "")] = true;
+            var numScore = Number(r.score);
+            if (!isNaN(numScore) && r.score !== "" && r.score !== null) {
+              scoreSum += numScore;
+              scoreCount++;
+            }
+            if (Array.isArray(r.improvementCategories)) {
+              impCount += r.improvementCategories.length;
+            }
+          }
+
+          var avgScore = scoreCount > 0 ? (scoreSum / scoreCount).toFixed(1) : "-";
+          var uniquePeople = Object.keys(evaluatees).length;
+          var savedReportCount = records.filter(function (x) {
+            return Boolean(x.savedReport);
+          }).length;
+
+          var html =
+            '<div class="kpi-cell">' +
+            '  <div class="kpi-label">누적 성과면담 건수</div>' +
+            '  <div class="kpi-value tabular-nums">' + total + '건</div>' +
+            '  <div class="kpi-sub">전체 등록 면담 이력</div>' +
+            "</div>" +
+            '<div class="kpi-cell">' +
+            '  <div class="kpi-label">참여 피평가자</div>' +
+            '  <div class="kpi-value tabular-nums">' + uniquePeople + '명</div>' +
+            '  <div class="kpi-sub">면담 완료 대상 인원</div>' +
+            "</div>" +
+            '<div class="kpi-cell">' +
+            '  <div class="kpi-label">평균 평가 점수</div>' +
+            '  <div class="kpi-value is-blue tabular-nums">' + avgScore + (avgScore !== "-" ? "점" : "") + "</div>" +
+            '  <div class="kpi-sub">100점 만점 기준</div>' +
+            "</div>" +
+            '<div class="kpi-cell">' +
+            '  <div class="kpi-label">도출된 개선 과제 · 저장 보고서</div>' +
+            '  <div class="kpi-value is-orange tabular-nums">' + impCount + "건 · " + savedReportCount + "부</div>" +
+            '  <div class="kpi-sub">역량 개선 항목 및 피드백</div>' +
+            "</div>";
+
+          document.getElementById("kpiStrip").innerHTML = html;
+          document.getElementById("footerRecordCount").textContent =
+            "현재 저장된 면담 기록 " + total + "건";
+        }
+
+        /* Year Filter Options */
+        function updateYearFilterOptions() {
+          var select = document.getElementById("filterYear");
+          var prev = select.value || "all";
+          var yearsMap = {};
+          for (var i = 0; i < state.records.length; i++) {
+            var d = state.records[i].interviewDate;
+            if (d && d.length >= 4) yearsMap[d.slice(0, 4)] = true;
+          }
+          var years = Object.keys(yearsMap).sort(function (a, b) {
+            return b.localeCompare(a);
+          });
+
+          var optionsHtml = '<option value="all">전체 연도</option>';
+          for (var j = 0; j < years.length; j++) {
+            optionsHtml += '<option value="' + escapeHtml(years[j]) + '">' + escapeHtml(years[j]) + "년</option>";
+          }
+          select.innerHTML = optionsHtml;
+          if (yearsMap[prev]) {
+            select.value = prev;
+          } else {
+            select.value = "all";
+            state.filterYear = "all";
+          }
+        }
+
+        /* Records List */
+        function getFilteredRecords() {
+          var q = state.searchQuery.trim().toLowerCase();
+          var y = state.filterYear;
+          var t = state.filterType;
+
+          return sortRecordsDesc(state.records).filter(function (r) {
+            if (y !== "all" && (!r.interviewDate || r.interviewDate.slice(0, 4) !== y)) {
+              return false;
+            }
+            if (t !== "all" && r.interviewType !== t) {
+              return false;
+            }
+            if (q) {
+              var hay = [
+                r.evaluatorName,
+                r.evaluatorDept,
+                r.evaluateeName,
+                r.evaluateeDept,
+                r.interviewLocation,
+                r.goalAchievement,
+                r.strengths,
+                r.improvements,
+                (r.improvementCategories || []).join(" "),
+              ]
+                .join(" ")
+                .toLowerCase();
+              if (hay.indexOf(q) === -1) return false;
+            }
+            return true;
+          });
+        }
+
+        function renderRecords() {
+          updateYearFilterOptions();
+          renderKpiStrip();
+
+          var list = getFilteredRecords();
+          var tbody = document.getElementById("recordsTableBody");
+          var mobileList = document.getElementById("recordsMobileList");
+          var emptyState = document.getElementById("recordsEmptyState");
+
+          if (list.length === 0) {
+            tbody.innerHTML = "";
+            mobileList.innerHTML = "";
+            emptyState.style.display = "block";
+            emptyState.innerHTML =
+              "<h3>조건에 맞는 성과면담 기록이 없습니다</h3>" +
+              "<p>검색어 또는 필터를 초기화하거나 새 성과면담 내용을 등록해 주세요.</p>" +
+              '<button type="button" class="btn btn-primary btn-sm" id="btnEmptyNew">첫 면담 기록 등록</button>';
+            var btnEmpty = document.getElementById("btnEmptyNew");
+            if (btnEmpty) {
+              btnEmpty.addEventListener("click", function () {
+                openRecordModal(null);
+              });
+            }
+            return;
+          }
+
+          emptyState.style.display = "none";
+
+          var isAdmin = state.role === "admin";
+          var rowsHtml = "";
+          var mobileHtml = "";
+
+          for (var i = 0; i < list.length; i++) {
+            var r = list[i];
+            var catsText = (r.improvementCategories || []).join(" · ") || "미지정";
+            var gradeClass = "grade-" + (r.ratingGrade || "B");
+            var reportMark = r.savedReport ? " · 피드백 작성완료" : "";
+
+            var desktopActions =
+              '      <button type="button" class="btn btn-secondary btn-sm" data-action="detail" data-id="' + escapeHtml(r.id) + '">상세</button>' +
+              '      <button type="button" class="btn btn-blue-outline btn-sm" data-action="feedback" data-id="' + escapeHtml(r.id) + '">' + (isAdmin ? "피드백" : "보고서 보기") + "</button>";
+            if (isAdmin) {
+              desktopActions +=
+                '      <button type="button" class="btn btn-secondary btn-sm" data-action="edit" data-id="' + escapeHtml(r.id) + '">수정</button>' +
+                '      <button type="button" class="btn btn-danger-ghost btn-sm" data-action="delete" data-id="' + escapeHtml(r.id) + '">삭제</button>';
+            }
+
+            var mobileActions =
+              '    <button type="button" class="btn btn-secondary btn-sm" data-action="detail" data-id="' + escapeHtml(r.id) + '">상세</button>' +
+              '    <button type="button" class="btn btn-blue-outline btn-sm" data-action="feedback" data-id="' + escapeHtml(r.id) + '">' + (isAdmin ? "AI 피드백" : "피드백 보고서") + "</button>";
+            if (isAdmin) {
+              mobileActions +=
+                '    <button type="button" class="btn btn-secondary btn-sm" data-action="edit" data-id="' + escapeHtml(r.id) + '">수정</button>' +
+                '    <button type="button" class="btn btn-danger-ghost btn-sm" data-action="delete" data-id="' + escapeHtml(r.id) + '">삭제</button>';
+            }
+
+            rowsHtml +=
+              "<tr>" +
+              '  <td style="white-space: nowrap;">' +
+              '    <div class="tabular-nums" style="font-weight: 600;">' + escapeHtml(r.interviewDate) + (r.interviewTime ? " " + escapeHtml(r.interviewTime) : "") + "</div>" +
+              '    <div class="meta-line">' + escapeHtml(r.interviewType) + " · " + escapeHtml(r.interviewLocation || "-") + "</div>" +
+              "  </td>" +
+              "  <td>" +
+              '    <div style="font-weight: 700;">' + escapeHtml(r.evaluateeName) + "</div>" +
+              '    <div class="meta-line">' + escapeHtml(r.evaluateeDept || "-") + (r.evaluateeRole ? " · " + escapeHtml(r.evaluateeRole) : "") + "</div>" +
+              "  </td>" +
+              "  <td>" +
+              '    <div style="font-weight: 600;">' + escapeHtml(r.evaluatorName) + "</div>" +
+              '    <div class="meta-line">' + escapeHtml(r.evaluatorDept || "-") + (r.evaluatorRole ? " · " + escapeHtml(r.evaluatorRole) : "") + "</div>" +
+              "  </td>" +
+              '  <td style="max-width: 420px;">' +
+              '    <div style="font-size: 0.9rem; color: var(--text-primary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">' +
+                     escapeHtml(r.goalAchievement) +
+              "    </div>" +
+              '    <div class="meta-line" style="color: var(--orange-600);">개선영역: ' + escapeHtml(catsText) + escapeHtml(reportMark) + "</div>" +
+              "  </td>" +
+              '  <td class="text-right" style="white-space: nowrap;">' +
+              '    <span class="score-strong tabular-nums">' + escapeHtml(r.score) + "점</span>" +
+              '    <div class="meta-line"><span class="grade-text ' + gradeClass + '">' + escapeHtml(r.ratingGrade || "B") + "등급</span></div>" +
+              "  </td>" +
+              '  <td class="text-right">' +
+              '    <div class="row-actions">' +
+              desktopActions +
+              "    </div>" +
+              "  </td>" +
+              "</tr>";
+
+            mobileHtml +=
+              '<div class="mobile-record-item">' +
+              '  <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px;">' +
+              '    <strong style="font-size: 1.05rem;">' + escapeHtml(r.evaluateeName) + "</strong>" +
+              '    <span class="score-strong tabular-nums">' + escapeHtml(r.score) + "점 · " + escapeHtml(r.ratingGrade || "B") + "등급</span>" +
+              "  </div>" +
+              '  <div class="meta-line" style="margin-bottom: 8px;">' +
+                   escapeHtml(r.interviewDate) + " · " + escapeHtml(r.interviewType) + " · " + escapeHtml(r.evaluateeDept || "-") + " · 평가자 " + escapeHtml(r.evaluatorName) +
+              "  </div>" +
+              '  <p style="margin: 0 0 8px; font-size: 0.9rem; color: var(--text-primary);">' + escapeHtml(r.goalAchievement) + "</p>" +
+              '  <div class="meta-line" style="color: var(--orange-600); margin-bottom: 12px;">개선영역: ' + escapeHtml(catsText) + "</div>" +
+              '  <div style="display: flex; flex-wrap: wrap; gap: 8px;">' +
+              mobileActions +
+              "  </div>" +
+              "</div>";
+          }
+
+          tbody.innerHTML = rowsHtml;
+          mobileList.innerHTML = mobileHtml;
+        }
+
+        /* Analytics & Statistics (Pure SVG & CSS) */
+        function computeAnalyticsData() {
+          var records = state.records;
+          var periodBuckets = {};
+          var catCounts = {};
+          var deptMap = {};
+
+          for (var c = 0; c < IMPROVEMENT_CATEGORIES.length; c++) {
+            catCounts[IMPROVEMENT_CATEGORIES[c]] = 0;
+          }
+
+          for (var i = 0; i < records.length; i++) {
+            var r = records[i];
+            var dateStr = r.interviewDate || "";
+            var periodKey = "미상";
+            if (dateStr.length >= 7) {
+              var yr = dateStr.slice(0, 4);
+              var mo = parseInt(dateStr.slice(5, 7), 10);
+              var q = Math.ceil(mo / 3);
+              periodKey = state.trendMode === "year" ? yr + "년" : yr + "-Q" + q;
+            }
+            if (!periodBuckets[periodKey]) {
+              periodBuckets[periodKey] = { count: 0, scoreSum: 0, scoreN: 0 };
+            }
+            periodBuckets[periodKey].count++;
+            var sc = Number(r.score);
+            if (!isNaN(sc) && r.score !== "") {
+              periodBuckets[periodKey].scoreSum += sc;
+              periodBuckets[periodKey].scoreN++;
+            }
+
+            var cats = r.improvementCategories || [];
+            for (var k = 0; k < cats.length; k++) {
+              catCounts[cats[k]] = (catCounts[cats[k]] || 0) + 1;
+            }
+
+            var dept = r.evaluateeDept || "미지정";
+            if (!deptMap[dept]) {
+              deptMap[dept] = { count: 0, scoreSum: 0, scoreN: 0, cats: {} };
+            }
+            deptMap[dept].count++;
+            if (!isNaN(sc) && r.score !== "") {
+              deptMap[dept].scoreSum += sc;
+              deptMap[dept].scoreN++;
+            }
+            for (var m = 0; m < cats.length; m++) {
+              deptMap[dept].cats[cats[m]] = (deptMap[dept].cats[cats[m]] || 0) + 1;
+            }
+          }
+
+          var periods = Object.keys(periodBuckets)
+            .sort()
+            .map(function (key) {
+              var b = periodBuckets[key];
+              return {
+                period: key,
+                count: b.count,
+                avgScore: b.scoreN > 0 ? Number((b.scoreSum / b.scoreN).toFixed(1)) : 0,
+              };
+            });
+
+          var categoryStats = Object.keys(catCounts)
+            .map(function (name) {
+              return { name: name, count: catCounts[name] };
+            })
+            .sort(function (a, b) {
+              return b.count - a.count;
+            });
+
+          var deptStats = Object.keys(deptMap)
+            .map(function (dept) {
+              var d = deptMap[dept];
+              var topCat = "-";
+              var maxCatCount = 0;
+              Object.keys(d.cats).forEach(function (ck) {
+                if (d.cats[ck] > maxCatCount) {
+                  maxCatCount = d.cats[ck];
+                  topCat = ck + " (" + maxCatCount + "건)";
+                }
+              });
+              return {
+                dept: dept,
+                count: d.count,
+                avgScore: d.scoreN > 0 ? (d.scoreSum / d.scoreN).toFixed(1) : "-",
+                topCat: topCat,
+              };
+            })
+            .sort(function (a, b) {
+              return b.count - a.count;
+            });
+
+          return { periods: periods, categoryStats: categoryStats, deptStats: deptStats };
+        }
+
+        function renderTrendSvg(periods) {
+          var container = document.getElementById("trendChartContainer");
+          if (periods.length === 0) {
+            container.innerHTML = '<div class="empty-state" style="padding: 36px 12px;"><p>분석할 면담 데이터가 없습니다.</p></div>';
+            return;
+          }
+
+          var width = Math.max(520, periods.length * 104);
+          var height = 270;
+          var padL = 44;
+          var padR = 44;
+          var padT = 32;
+          var padB = 46;
+          var plotW = width - padL - padR;
+          var plotH = height - padT - padB;
+
+          var maxCount = 1;
+          for (var i = 0; i < periods.length; i++) {
+            if (periods[i].count > maxCount) maxCount = periods[i].count;
+          }
+          maxCount = Math.max(maxCount, 4);
+
+          var stepX = plotW / periods.length;
+          var barW = Math.min(40, stepX * 0.45);
+
+          var svgParts = [];
+          svgParts.push(
+            '<svg viewBox="0 0 ' + width + " " + height + '" width="100%" height="' + height + '" role="img" aria-label="성과면담 추세 차트">'
+          );
+
+          // Horizontal gridlines for Score (60..100)
+          [60, 70, 80, 90, 100].forEach(function (scoreTick) {
+            var y = padT + plotH - ((scoreTick - 50) / 50) * plotH;
+            svgParts.push(
+              '<line x1="' + padL + '" y1="' + y + '" x2="' + (width - padR) + '" y2="' + y + '" stroke="#E2E8F0" stroke-dasharray="3 3" />'
+            );
+            svgParts.push(
+              '<text x="' + (width - padR + 8) + '" y="' + (y + 4) + '" font-size="11" fill="#64748B" font-family="JetBrains Mono, monospace">' + scoreTick + "점</text>"
+            );
+          });
+
+          var linePoints = [];
+          for (var idx = 0; idx < periods.length; idx++) {
+            var item = periods[idx];
+            var cx = padL + stepX * idx + stepX / 2;
+            var barH = (item.count / maxCount) * (plotH * 0.75);
+            var barX = cx - barW / 2;
+            var barY = padT + plotH - barH;
+
+            svgParts.push(
+              '<rect x="' + barX + '" y="' + barY + '" width="' + barW + '" height="' + barH + '" rx="4" fill="#DBEAFE" stroke="#2563EB" stroke-width="1" />'
+            );
+            svgParts.push(
+              '<text x="' + cx + '" y="' + (barY - 6) + '" text-anchor="middle" font-size="11" font-weight="600" fill="#1D4ED8">' + item.count + "건</text>"
+            );
+            svgParts.push(
+              '<text x="' + cx + '" y="' + (height - 16) + '" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">' + escapeHtml(item.period) + "</text>"
+            );
+
+            var clampedScore = Math.max(50, Math.min(100, item.avgScore || 50));
+            var sy = padT + plotH - ((clampedScore - 50) / 50) * plotH;
+            linePoints.push({ x: cx, y: sy, score: item.avgScore });
+          }
+
+          if (linePoints.length > 1) {
+            var dPath = linePoints
+              .map(function (pt, pIdx) {
+                return (pIdx === 0 ? "M " : "L ") + pt.x + " " + pt.y;
+              })
+              .join(" ");
+            svgParts.push('<path d="' + dPath + '" fill="none" stroke="#EA580C" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />');
+          }
+
+          for (var p = 0; p < linePoints.length; p++) {
+            var pt = linePoints[p];
+            svgParts.push('<circle cx="' + pt.x + '" cy="' + pt.y + '" r="5" fill="#FFFFFF" stroke="#EA580C" stroke-width="2.5" />');
+            svgParts.push(
+              '<text x="' + pt.x + '" y="' + (pt.y - 10) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#EA580C" font-family="JetBrains Mono, monospace">' + pt.score + "</text>"
+            );
+          }
+
+          // Legend
+          svgParts.push('<rect x="' + padL + '" y="6" width="12" height="12" rx="2" fill="#DBEAFE" stroke="#2563EB" />');
+          svgParts.push('<text x="' + (padL + 18) + '" y="16" font-size="12" fill="#334155">면담 실시 건수</text>');
+          svgParts.push('<circle cx="' + (padL + 122) + '" cy="12" r="4.5" fill="#FFFFFF" stroke="#EA580C" stroke-width="2" />');
+          svgParts.push('<text x="' + (padL + 132) + '" y="16" font-size="12" fill="#334155">평균 평가 점수</text>');
+
+          svgParts.push("</svg>");
+          container.innerHTML = svgParts.join("");
+        }
+
+        function renderAnalytics() {
+          var data = computeAnalyticsData();
+          renderTrendSvg(data.periods);
+
+          var impContainer = document.getElementById("improvementStatsContainer");
+          var maxImp = 1;
+          for (var i = 0; i < data.categoryStats.length; i++) {
+            if (data.categoryStats[i].count > maxImp) maxImp = data.categoryStats[i].count;
+          }
+
+          if (state.records.length === 0) {
+            impContainer.innerHTML = '<p style="color: var(--text-muted);">등록된 면담 데이터가 없습니다.</p>';
+          } else {
+            var barsHtml = "";
+            for (var j = 0; j < data.categoryStats.length; j++) {
+              var cat = data.categoryStats[j];
+              var pct = Math.round((cat.count / maxImp) * 100);
+              var isTop = j < 2 && cat.count > 0;
+              barsHtml +=
+                "<div>" +
+                '  <div class="bar-item-head">' +
+                '    <span style="font-weight: 600;">' + escapeHtml(cat.name) + "</span>" +
+                '    <span class="tabular-nums" style="font-weight: 700; color: ' + (isTop ? "var(--orange-600)" : "var(--text-secondary)") + ';">' + cat.count + "건</span>" +
+                "  </div>" +
+                '  <div class="bar-track">' +
+                '    <div class="' + (isTop ? "bar-fill-orange" : "bar-fill-blue") + '" style="width: ' + pct + '%;"></div>' +
+                "  </div>" +
+                "</div>";
+            }
+            impContainer.innerHTML = barsHtml;
+          }
+
+          var deptBody = document.getElementById("deptStatsBody");
+          if (data.deptStats.length === 0) {
+            deptBody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-muted); padding: 28px;">부서 데이터가 없습니다.</td></tr>';
+          } else {
+            var deptHtml = "";
+            for (var d = 0; d < data.deptStats.length; d++) {
+              var row = data.deptStats[d];
+              deptHtml +=
+                "<tr>" +
+                '  <td style="font-weight: 600;">' + escapeHtml(row.dept) + "</td>" +
+                '  <td class="text-right tabular-nums">' + row.count + "건</td>" +
+                '  <td class="text-right tabular-nums" style="font-weight: 700; color: var(--blue-600);">' + escapeHtml(row.avgScore) + (row.avgScore !== "-" ? "점" : "") + "</td>" +
+                '  <td style="color: var(--text-secondary);">' + escapeHtml(row.topCat) + "</td>" +
+                "</tr>";
+            }
+            deptBody.innerHTML = deptHtml;
+          }
+        }
+
+        /* Feedback Report View */
+        function renderFeedbackSelector(preselectId) {
+          var select = document.getElementById("fbRecordSelect");
+          var list = sortRecordsDesc(state.records);
+          if (list.length === 0) {
+            select.innerHTML = '<option value="">등록된 면담 기록이 없습니다</option>';
+            document.getElementById("fbSelectedPreview").textContent =
+              "먼저 '면담 기록' 메뉴에서 성과면담 내용을 등록해 주세요.";
+            document.getElementById("btnGenerateFeedback").disabled = true;
+            return;
+          }
+
+          document.getElementById("btnGenerateFeedback").disabled = false;
+          var prevVal = preselectId || select.value || list[0].id;
+          var html = "";
+          var foundPrev = false;
+          for (var i = 0; i < list.length; i++) {
+            var r = list[i];
+            if (r.id === prevVal) foundPrev = true;
+            html +=
+              '<option value="' + escapeHtml(r.id) + '">' +
+              escapeHtml(r.interviewDate) + " · " + escapeHtml(r.evaluateeName) + " (" + escapeHtml(r.evaluateeDept || "-") + ") · " + escapeHtml(r.interviewType) +
+              "</option>";
+          }
+          select.innerHTML = html;
+          select.value = foundPrev ? prevVal : list[0].id;
+          updateFeedbackRecordPreview();
+        }
+
+        function updateFeedbackRecordPreview() {
+          var id = document.getElementById("fbRecordSelect").value;
+          var rec = findRecordById(id);
+          var box = document.getElementById("fbSelectedPreview");
+          if (!rec) {
+            box.textContent = "선택된 면담 기록이 없습니다.";
+            return;
+          }
+
+          box.innerHTML =
+            '<div style="font-weight: 700; margin-bottom: 4px;">' +
+            escapeHtml(rec.evaluateeName) + " (" + escapeHtml(rec.evaluateeDept || "-") + ") · 평가자 " + escapeHtml(rec.evaluatorName) +
+            "</div>" +
+            '<div style="color: var(--text-secondary); margin-bottom: 6px;">' +
+            escapeHtml(rec.interviewDate) + " · " + escapeHtml(rec.interviewLocation || "-") + " · " + escapeHtml(rec.score) + "점 (" + escapeHtml(rec.ratingGrade) + "등급)" +
+            "</div>" +
+            '<div style="color: var(--orange-600); font-weight: 500;">개선 영역: ' +
+            escapeHtml((rec.improvementCategories || []).join(", ") || "기재 없음") +
+            "</div>";
+
+          document.getElementById("fbErrorBox").style.display = "none";
+          document.getElementById("reportStatusBanner").style.display = "none";
+
+          if (rec.savedReport) {
+            renderReportDocument(rec.savedReport, rec, true);
+          } else {
+            var audience = document.getElementById("fbAudienceSelect").value;
+            var tone = document.getElementById("fbToneSelect").value;
+            var extraNotes = document.getElementById("fbExtraNotes").value.trim();
+            var matchedDraft = buildRecordMatchedReport(rec, audience, tone, extraNotes);
+            renderReportDocument(matchedDraft, rec, false);
+          }
+        }
+
+        function renderReportDocument(report, rec, isSaved) {
+          var isAdmin = state.role === "admin";
+          state.currentReport = report;
+          state.currentReportRecordId = rec.id;
+
+          document.getElementById("reportEmpty").style.display = "none";
+          document.getElementById("reportContent").style.display = "block";
+
+          document.getElementById("repKicker").textContent = isSaved
+            ? "저장된 성과면담 피드백 보고서 · " + (rec.interviewType || "")
+            : "면담 기록 기반 자동 구성 보고서" + (isAdmin ? " (우측 상단 'AI 피드백 보고서 정밀 작성'으로 LLM 다듬기 가능)" : "");
+
+          document.getElementById("repTitle").textContent = report.title || (rec.evaluateeName + " 성과면담 피드백 보고서");
+          document.getElementById("repMeta").textContent =
+            "피평가자: " + rec.evaluateeName + " (" + (rec.evaluateeDept || "-") + ") · 평가자: " + rec.evaluatorName + " · 면담일: " + rec.interviewDate + " · 장소: " + (rec.interviewLocation || "-");
+          document.getElementById("repSummary").textContent = report.executiveSummary || "";
+          document.getElementById("repAchievements").textContent = report.achievementReview || "";
+          document.getElementById("repSupport").textContent = report.supportPlanSummary || "";
+          document.getElementById("repClosing").textContent = report.closingMessage || "";
+
+          var tbody = document.getElementById("repActionsBody");
+          var items = Array.isArray(report.actionItems) ? report.actionItems : [];
+          if (items.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="3" style="color: var(--text-muted);">등록된 실행 과제가 없습니다.</td></tr>';
+          } else {
+            var rows = "";
+            var editableAttr = isAdmin ? ' contenteditable="true"' : "";
+            for (var i = 0; i < items.length; i++) {
+              rows +=
+                "<tr>" +
+                '  <td style="font-weight: 600; color: var(--orange-600);">' + escapeHtml(items[i].area || "-") + "</td>" +
+                "  <td" + editableAttr + ">" + escapeHtml(items[i].action || "-") + "</td>" +
+                '  <td class="tabular-nums"' + editableAttr + ">" + escapeHtml(items[i].timeline || "-") + "</td>" +
+                "</tr>";
+            }
+            tbody.innerHTML = rows;
+          }
+        }
+
+        function buildRecordMatchedReport(rec, audience, tone, extraNotes) {
+          var audienceText =
+            audience === "evaluator"
+              ? "평가자 후속 코칭 가이드"
+              : audience === "admin"
+                ? "성과면담제도 운영 총괄 보고"
+                : "피평가자 피드백 보고서";
+          var cats = rec.improvementCategories && rec.improvementCategories.length
+            ? rec.improvementCategories
+            : ["업무 역량 보완"];
+          var yearStr = rec.interviewDate && rec.interviewDate.length >= 4 ? rec.interviewDate.slice(0, 4) : "2026";
+          var roleSuffix = rec.evaluateeRole ? " " + rec.evaluateeRole : "";
+
+          var toneClosing =
+            tone === "warm"
+              ? "면담에서 확인된 강점을 바탕으로 평가자와 긴밀히 소통하며 성장 과제를 함께 실행해 나가길 응원합니다."
+              : tone === "concise"
+                ? "핵심 실행 과제와 차기 점검 일정을 준수하여 평가 기간 내 개선 목표를 달성하시기 바랍니다."
+                : "지속적인 소통과 실행 점검을 통해 다음 평가 주기에는 한 단계 더 성장한 성과를 거두기를 기대합니다.";
+
+          return {
+            title: yearStr + "년 " + (rec.interviewType || "성과면담") + " " + audienceText + " — " + rec.evaluateeName + roleSuffix,
+            executiveSummary:
+              rec.evaluateeName + roleSuffix + "(" + (rec.evaluateeDept || "-") + ")은(는) " +
+              (rec.interviewDate || "-") + " " + (rec.interviewLocation || "면담장") + "에서 실시된 " + (rec.interviewType || "성과면담") + "에서 " +
+              (rec.ratingGrade || "B") + "등급(" + rec.score + "점)을 기록하였습니다. " +
+              (rec.goalAchievement ? "주요 성과(" + rec.goalAchievement + ")를 확인하였으며, " : "") +
+              (cats.length ? cats.join("·") + " 영역의 보완 계획을 수립하였습니다." : "") +
+              (extraNotes ? " (추가 반영사항: " + extraNotes + ")" : ""),
+            achievementReview:
+              "[목표 달성 현황]\n" + (rec.goalAchievement || "기재 내용 없음") +
+              "\n\n[주요 강점 및 우수 역량]\n" + (rec.strengths || "기재 내용 없음"),
+            actionItems: cats.map(function (c) {
+              return {
+                area: c,
+                action: rec.improvements || "세부 실행 과제 수립 및 점검",
+                timeline: rec.nextInterviewDate ? rec.nextInterviewDate + " 이전" : "차기 면담 시 점검",
+              };
+            }),
+            supportPlanSummary: rec.supportPlan || "평가자 정기 코칭 및 필요 직무 교육 연계 예정",
+            closingMessage: toneClosing,
+          };
+        }
+
+        async function handleGenerateFeedback() {
+          var recId = document.getElementById("fbRecordSelect").value;
+          var rec = findRecordById(recId);
+          if (!rec) {
+            showToast("먼저 대상 면담 기록을 선택해 주세요.");
+            return;
+          }
+
+          var audience = document.getElementById("fbAudienceSelect").value;
+          var tone = document.getElementById("fbToneSelect").value;
+          var extraNotes = document.getElementById("fbExtraNotes").value.trim();
+
+          var btn = document.getElementById("btnGenerateFeedback");
+          var errBox = document.getElementById("fbErrorBox");
+          var statusBanner = document.getElementById("reportStatusBanner");
+          errBox.style.display = "none";
+          statusBanner.style.display = "none";
+
+          // If opened locally as a standalone file:// HTML without a server
+          if (window.location.protocol === "file:") {
+            var localDraft = buildRecordMatchedReport(rec, audience, tone, extraNotes);
+            rec.savedReport = localDraft;
+            saveRecords();
+            renderReportDocument(localDraft, rec, true);
+            showToast("오프라인 단일 HTML 모드: 면담 기록에 맞춘 보고서를 작성해 저장했습니다.");
+            return;
+          }
+
+          state.isGeneratingFeedback = true;
+          btn.disabled = true;
+          btn.innerHTML = '<span class="spinner" aria-hidden="true"></span> LLM 보고서 작성 중...';
+          statusBanner.className = "no-print notice-box notice-info";
+          statusBanner.innerHTML =
+            '<div style="display: flex; align-items: center; gap: 10px;">' +
+            '  <span class="spinner spinner-dark" aria-hidden="true"></span>' +
+            '  <span>AI가 <strong>' + escapeHtml(rec.evaluateeName) + "</strong> 구성원의 면담 기록을 바탕으로 피드백 보고서를 정밀 작성하고 있습니다...</span>" +
+            "</div>";
+          statusBanner.style.display = "block";
+
+          try {
+            var res = await fetch("/api/feedback", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                record: rec,
+                audience: audience,
+                tone: tone,
+                extraNotes: extraNotes,
+              }),
+            });
+
+            var data = await res.json();
+            if (!res.ok) {
+              throw new Error(data.error || "피드백 보고서 생성 요청에 실패했습니다.");
+            }
+
+            if (!data.report) {
+              throw new Error("서버에서 올바른 보고서 형식을 반환하지 않았습니다.");
+            }
+
+            statusBanner.style.display = "none";
+            rec.savedReport = data.report;
+            saveRecords();
+            renderKpiStrip();
+            renderReportDocument(data.report, rec, true);
+            document.getElementById("reportPaper").scrollIntoView({ behavior: "smooth", block: "nearest" });
+            showToast("AI 피드백 보고서를 작성하고 기록에 반영했습니다.");
+          } catch (err) {
+            var msg = err.message || "보고서 생성 중 오류가 발생했습니다.";
+            errBox.textContent = msg;
+            errBox.style.display = "block";
+            statusBanner.className = "no-print notice-box notice-error";
+            statusBanner.textContent = msg;
+            statusBanner.style.display = "block";
+            showToast("AI 보고서 생성에 실패했습니다. 안내 메시지를 확인해 주세요.");
+          } finally {
+            state.isGeneratingFeedback = false;
+            btn.disabled = false;
+            btn.textContent = "AI 피드백 보고서 정밀 작성";
+          }
+        }
+
+        async function handleGenerateAnalysisBrief() {
+          var container = document.getElementById("analysisBriefContainer");
+          var btn = document.getElementById("btnGenerateBrief");
+
+          if (state.records.length === 0) {
+            showToast("분석할 면담 기록이 먼저 필요합니다.");
+            return;
+          }
+
+          var analytics = computeAnalyticsData();
+          var total = state.records.length;
+          var scoreSum = 0;
+          var scoreN = 0;
+          var sampleImprovements = [];
+
+          for (var i = 0; i < state.records.length; i++) {
+            var s = Number(state.records[i].score);
+            if (!isNaN(s) && state.records[i].score !== "") {
+              scoreSum += s;
+              scoreN++;
+            }
+            if (state.records[i].improvements && sampleImprovements.length < 8) {
+              sampleImprovements.push(
+                "[" + (state.records[i].evaluateeDept || "-") + "] " + state.records[i].improvements
+              );
+            }
+          }
+
+          var statsPayload = {
+            totalCount: total,
+            avgScore: scoreN > 0 ? Number((scoreSum / scoreN).toFixed(1)) : 0,
+            topCategories: analytics.categoryStats,
+            yearlyTrend: analytics.periods,
+            sampleImprovements: sampleImprovements,
+          };
+
+          if (window.location.protocol === "file:") {
+            container.innerHTML =
+              '<div class="notice-box notice-warn">오프라인 단일 HTML 파일 모드에서는 AI 요약 API를 호출할 수 없습니다. 상단의 차트와 부서별 집계표를 직접 확인해 주세요.</div>';
+            return;
+          }
+
+          btn.disabled = true;
+          btn.textContent = "분석 중...";
+          container.innerHTML =
+            '<div style="display: flex; align-items: center; gap: 10px; color: var(--text-secondary); padding: 12px 0;">' +
+            '  <span class="spinner spinner-dark" aria-hidden="true"></span>' +
+            "  <span>누적 면담 통계와 개선사항을 종합 분석하고 있습니다...</span>" +
+            "</div>";
+
+          try {
+            var res = await fetch("/api/analysis-brief", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ stats: statsPayload }),
+            });
+            var data = await res.json();
+            if (!res.ok) {
+              throw new Error(data.error || "분석 브리핑 생성에 실패했습니다.");
+            }
+            var brief = data.brief || {};
+            container.innerHTML =
+              '<div style="display: flex; flex-direction: column; gap: 16px;">' +
+              "  <div>" +
+              '    <div style="font-weight: 700; color: var(--blue-600); margin-bottom: 4px;">연간 면담 추세 해석</div>' +
+              '    <p style="margin: 0; font-size: 0.9375rem; line-height: 1.65;">' + escapeHtml(brief.trendInsight || "") + "</p>" +
+              "  </div>" +
+              '  <div style="border-top: 1px solid var(--border-hairline); padding-top: 14px;">' +
+              '    <div style="font-weight: 700; color: var(--orange-600); margin-bottom: 4px;">주요 개선 필요사항 진단</div>' +
+              '    <p style="margin: 0; font-size: 0.9375rem; line-height: 1.65;">' + escapeHtml(brief.improvementFocus || "") + "</p>" +
+              "  </div>" +
+              '  <div style="border-top: 1px solid var(--border-hairline); padding-top: 14px;">' +
+              '    <div style="font-weight: 700; color: var(--text-primary); margin-bottom: 4px;">제도 운영 총괄 제언</div>' +
+              '    <p style="margin: 0; font-size: 0.9375rem; line-height: 1.65;">' + escapeHtml(brief.programRecommendation || "") + "</p>" +
+              "  </div>" +
+              "</div>";
+          } catch (err) {
+            container.innerHTML =
+              '<div class="notice-box notice-error">' + escapeHtml(err.message || "분석 중 오류가 발생했습니다.") + "</div>";
+          } finally {
+            btn.disabled = false;
+            btn.textContent = "AI 요약 분석";
+          }
+        }
+
+        function collectEditedReport() {
+          if (!state.currentReport) return null;
+          var actionRows = document.querySelectorAll("#repActionsBody tr");
+          var editedActions = [];
+          for (var i = 0; i < actionRows.length; i++) {
+            var cells = actionRows[i].querySelectorAll("td");
+            if (cells.length === 3) {
+              editedActions.push({
+                area: cells[0].textContent.trim(),
+                action: cells[1].textContent.trim(),
+                timeline: cells[2].textContent.trim(),
+              });
+            }
+          }
+          return {
+            title: document.getElementById("repTitle").textContent.trim(),
+            executiveSummary: document.getElementById("repSummary").textContent.trim(),
+            achievementReview: document.getElementById("repAchievements").textContent.trim(),
+            actionItems: editedActions,
+            supportPlanSummary: document.getElementById("repSupport").textContent.trim(),
+            closingMessage: document.getElementById("repClosing").textContent.trim(),
+          };
+        }
+
+        function reportToPlainText(report, rec) {
+          var lines = [
+            report.title || "성과면담 피드백 보고서",
+            "==================================================",
+            "피평가자: " + rec.evaluateeName + " (" + (rec.evaluateeDept || "-") + ")",
+            "평가자: " + rec.evaluatorName + " (" + (rec.evaluatorDept || "-") + ")",
+            "면담 일시/장소: " + rec.interviewDate + " / " + (rec.interviewLocation || "-"),
+            "",
+            "1. 면담 핵심 요약",
+            report.executiveSummary,
+            "",
+            "2. 목표 달성 현황 및 주요 강점",
+            report.achievementReview,
+            "",
+            "3. 개선 필요사항 및 실행 과제",
+          ];
+          (report.actionItems || []).forEach(function (item, idx) {
+            lines.push("  " + (idx + 1) + ") [" + item.area + "] " + item.action + " (기한: " + item.timeline + ")");
+          });
+          lines.push("", "4. 평가자 및 조직 지원 계획", report.supportPlanSummary);
+          lines.push("", "5. 종합 당부 및 마무리 코멘트", report.closingMessage);
+          return lines.join("\n");
+        }
+
+        /* Modal: Form & Detail */
+        function findRecordById(id) {
+          for (var i = 0; i < state.records.length; i++) {
+            if (state.records[i].id === id) return state.records[i];
+          }
+          return null;
+        }
+
+        function renderImprovementCheckboxes(selectedList) {
+          var grid = document.getElementById("improvementCheckGrid");
+          var selectedSet = {};
+          (selectedList || []).forEach(function (c) {
+            selectedSet[c] = true;
+          });
+
+          var html = "";
+          for (var i = 0; i < IMPROVEMENT_CATEGORIES.length; i++) {
+            var cat = IMPROVEMENT_CATEGORIES[i];
+            var checked = Boolean(selectedSet[cat]);
+            html +=
+              '<label class="check-option' + (checked ? " is-checked" : "") + '">' +
+              '  <input type="checkbox" name="impCat" value="' + escapeHtml(cat) + '"' + (checked ? " checked" : "") + " />" +
+              "  <span>" + escapeHtml(cat) + "</span>" +
+              "</label>";
+          }
+          grid.innerHTML = html;
+
+          var boxes = grid.querySelectorAll('input[type="checkbox"]');
+          for (var j = 0; j < boxes.length; j++) {
+            boxes[j].addEventListener("change", function () {
+              if (this.checked) {
+                this.parentNode.classList.add("is-checked");
+              } else {
+                this.parentNode.classList.remove("is-checked");
+              }
+            });
+          }
+        }
+
+        function openRecordModal(id) {
+          var modal = document.getElementById("recordModal");
+          var form = document.getElementById("recordForm");
+          form.reset();
+
+          if (id) {
+            var rec = findRecordById(id);
+            if (!rec) return;
+            document.getElementById("modalTitle").textContent = "성과면담 기록 수정";
+            document.getElementById("recId").value = rec.id;
+            document.getElementById("evaluatorName").value = rec.evaluatorName || "";
+            document.getElementById("evaluatorDept").value = rec.evaluatorDept || "";
+            document.getElementById("evaluatorRole").value = rec.evaluatorRole || "";
+            document.getElementById("evaluateeName").value = rec.evaluateeName || "";
+            document.getElementById("evaluateeDept").value = rec.evaluateeDept || "";
+            document.getElementById("evaluateeRole").value = rec.evaluateeRole || "";
+            document.getElementById("interviewDate").value = rec.interviewDate || "";
+            document.getElementById("interviewTime").value = rec.interviewTime || "14:00";
+            document.getElementById("interviewLocation").value = rec.interviewLocation || "";
+            document.getElementById("interviewType").value = rec.interviewType || "상반기 중간면담";
+            document.getElementById("ratingGrade").value = rec.ratingGrade || "A";
+            document.getElementById("score").value = rec.score !== undefined ? rec.score : 85;
+            document.getElementById("goalAchievement").value = rec.goalAchievement || "";
+            document.getElementById("strengths").value = rec.strengths || "";
+            document.getElementById("improvements").value = rec.improvements || "";
+            document.getElementById("supportPlan").value = rec.supportPlan || "";
+            document.getElementById("nextInterviewDate").value = rec.nextInterviewDate || "";
+            renderImprovementCheckboxes(rec.improvementCategories || []);
+          } else {
+            document.getElementById("modalTitle").textContent = "새 성과면담 기록 등록";
+            document.getElementById("recId").value = "";
+            var today = new Date().toISOString().slice(0, 10);
+            document.getElementById("interviewDate").value = today;
+            document.getElementById("interviewTime").value = "14:00";
+            document.getElementById("ratingGrade").value = "A";
+            document.getElementById("score").value = 85;
+            renderImprovementCheckboxes([]);
+          }
+
+          modal.classList.add("is-open");
+          document.getElementById("evaluatorName").focus();
+        }
+
+        function closeRecordModal() {
+          document.getElementById("recordModal").classList.remove("is-open");
+        }
+
+        function openDetailModal(id) {
+          var rec = findRecordById(id);
+          if (!rec) return;
+          state.currentDetailId = id;
+
+          var cats = (rec.improvementCategories || []).join(" · ") || "미지정";
+          var body = document.getElementById("detailModalBody");
+          body.innerHTML =
+            '<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding-bottom: 18px; margin-bottom: 18px; border-bottom: 1px solid var(--border-hairline);">' +
+            "  <div>" +
+            '    <div class="meta-line">피평가자</div>' +
+            '    <div style="font-weight: 700; font-size: 1.05rem;">' + escapeHtml(rec.evaluateeName) + "</div>" +
+            '    <div class="meta-line">' + escapeHtml(rec.evaluateeDept || "-") + (rec.evaluateeRole ? " · " + escapeHtml(rec.evaluateeRole) : "") + "</div>" +
+            "  </div>" +
+            "  <div>" +
+            '    <div class="meta-line">평가자</div>' +
+            '    <div style="font-weight: 700; font-size: 1.05rem;">' + escapeHtml(rec.evaluatorName) + "</div>" +
+            '    <div class="meta-line">' + escapeHtml(rec.evaluatorDept || "-") + (rec.evaluatorRole ? " · " + escapeHtml(rec.evaluatorRole) : "") + "</div>" +
+            "  </div>" +
+            "  <div>" +
+            '    <div class="meta-line">면담 일시 및 장소</div>' +
+            '    <div style="font-weight: 600;">' + escapeHtml(rec.interviewDate) + " " + escapeHtml(rec.interviewTime || "") + " · " + escapeHtml(rec.interviewLocation || "-") + "</div>" +
+            "  </div>" +
+            "  <div>" +
+            '    <div class="meta-line">구분 및 평가 결과</div>' +
+            '    <div style="font-weight: 700; color: var(--blue-600);">' + escapeHtml(rec.interviewType) + " · " + escapeHtml(rec.ratingGrade) + "등급 (" + escapeHtml(rec.score) + "점)</div>" +
+            "  </div>" +
+            "</div>" +
+            '<div style="display: flex; flex-direction: column; gap: 16px;">' +
+            "  <div>" +
+            '    <div style="font-weight: 700; margin-bottom: 4px;">목표 달성 현황 및 주요 성과</div>' +
+            '    <p style="margin: 0; white-space: pre-line; color: var(--text-primary);">' + escapeHtml(rec.goalAchievement) + "</p>" +
+            "  </div>" +
+            "  <div>" +
+            '    <div style="font-weight: 700; margin-bottom: 4px;">강점 및 우수 역량</div>' +
+            '    <p style="margin: 0; white-space: pre-line; color: var(--text-secondary);">' + escapeHtml(rec.strengths || "기재 없음") + "</p>" +
+            "  </div>" +
+            "  <div>" +
+            '    <div style="font-weight: 700; color: var(--orange-600); margin-bottom: 4px;">개선이 필요한 사항 (' + escapeHtml(cats) + ")</div>" +
+            '    <p style="margin: 0; white-space: pre-line; color: var(--text-primary);">' + escapeHtml(rec.improvements) + "</p>" +
+            "  </div>" +
+            "  <div>" +
+            '    <div style="font-weight: 700; margin-bottom: 4px;">평가자·조직 지원 계획 및 차기 면담일</div>' +
+            '    <p style="margin: 0; white-space: pre-line; color: var(--text-secondary);">' + escapeHtml(rec.supportPlan || "기재 없음") + (rec.nextInterviewDate ? "\n차기 점검 예정일: " + escapeHtml(rec.nextInterviewDate) : "") + "</p>" +
+            "  </div>" +
+            "</div>";
+
+          document.getElementById("detailModal").classList.add("is-open");
+        }
+
+        function closeDetailModal() {
+          document.getElementById("detailModal").classList.remove("is-open");
+        }
+
+        /* Export Helpers */
+        function downloadBlob(content, filename, mimeType) {
+          var blob = new Blob([content], { type: mimeType });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }
+
+        function exportCsv() {
+          var headers = [
+            "면담일자",
+            "면담시간",
+            "면담장소",
+            "면담구분",
+            "평가자성명",
+            "평가자부서",
+            "평가자직위",
+            "피평가자성명",
+            "피평가자부서",
+            "피평가자직위",
+            "평가등급",
+            "평가점수",
+            "목표달성현황",
+            "강점",
+            "개선필요영역",
+            "개선필요사항",
+            "지원계획",
+            "차기면담일",
+          ];
+          function csvCell(val) {
+            var s = val === null || val === undefined ? "" : String(val);
+            return '"' + s.replace(/"/g, '""') + '"';
+          }
+          var rows = [headers.map(csvCell).join(",")];
+          sortRecordsDesc(state.records).forEach(function (r) {
+            rows.push(
+              [
+                r.interviewDate,
+                r.interviewTime,
+                r.interviewLocation,
+                r.interviewType,
+                r.evaluatorName,
+                r.evaluatorDept,
+                r.evaluatorRole,
+                r.evaluateeName,
+                r.evaluateeDept,
+                r.evaluateeRole,
+                r.ratingGrade,
+                r.score,
+                r.goalAchievement,
+                r.strengths,
+                (r.improvementCategories || []).join("; "),
+                r.improvements,
+                r.supportPlan,
+                r.nextInterviewDate,
+              ]
+                .map(csvCell)
+                .join(",")
+            );
+          });
+          downloadBlob("\uFEFF" + rows.join("\r\n"), "성과면담_기록_목록.csv", "text/csv;charset=utf-8");
+          showToast("CSV 파일로 내보냈습니다.");
+        }
+
+        function exportSingleHtml() {
+          if (window.location.protocol !== "file:") {
+            fetch("/api/export-html", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ records: state.records }),
+            })
+              .then(function (r) {
+                if (!r.ok) throw new Error("export failed");
+                return r.text();
+              })
+              .then(function (html) {
+                downloadBlob(html, "성과면담_관리_도우미.html", "text/html;charset=utf-8");
+                showToast("단일 HTML 파일(성과면담_관리_도우미.html)을 저장했습니다.");
+              })
+              .catch(function () {
+                var docHtml = "<!doctype html>\n" + document.documentElement.outerHTML;
+                downloadBlob(docHtml, "성과면담_관리_도우미.html", "text/html;charset=utf-8");
+                showToast("단일 HTML 파일을 저장했습니다.");
+              });
+            return;
+          }
+          var docHtml = "<!doctype html>\n" + document.documentElement.outerHTML;
+          downloadBlob(docHtml, "성과면담_관리_도우미.html", "text/html;charset=utf-8");
+          showToast("단일 HTML 파일을 저장했습니다.");
+        }
+
+        /* Event Bindings */
+        function bindEvents() {
+          document.getElementById("btnEnterUser").addEventListener("click", function () {
+            applyRoleUI("user");
+          });
+          document.getElementById("btnEnterAdmin").addEventListener("click", function () {
+            applyRoleUI("admin");
+          });
+          document.getElementById("btnDownloadHtmlGate").addEventListener("click", exportSingleHtml);
+          document.getElementById("btnSwitchRoleTop").addEventListener("click", function () {
+            applyRoleUI(null);
+          });
+          document.getElementById("btnSwitchRoleAdmin").addEventListener("click", function () {
+            applyRoleUI(null);
+          });
+
+          var navBtns = document.querySelectorAll("[data-view]");
+          for (var i = 0; i < navBtns.length; i++) {
+            navBtns[i].addEventListener("click", function () {
+              switchView(this.getAttribute("data-view"));
+            });
+          }
+
+          document.getElementById("brandHome").addEventListener("click", function (e) {
+            e.preventDefault();
+            switchView("records");
+          });
+
+          document.getElementById("btnNewRecordTop").addEventListener("click", function () {
+            openRecordModal(null);
+          });
+          document.getElementById("btnNewRecordInline").addEventListener("click", function () {
+            openRecordModal(null);
+          });
+          document.getElementById("btnCloseModal").addEventListener("click", closeRecordModal);
+          document.getElementById("btnCancelModal").addEventListener("click", closeRecordModal);
+          document.getElementById("btnCloseDetail").addEventListener("click", closeDetailModal);
+
+          document.getElementById("recordModal").addEventListener("click", function (e) {
+            if (e.target === this) closeRecordModal();
+          });
+          document.getElementById("detailModal").addEventListener("click", function (e) {
+            if (e.target === this) closeDetailModal();
+          });
+
+          document.getElementById("btnDetailEdit").addEventListener("click", function () {
+            var id = state.currentDetailId;
+            closeDetailModal();
+            if (id) openRecordModal(id);
+          });
+
+          document.getElementById("btnDetailToFeedback").addEventListener("click", function () {
+            var id = state.currentDetailId;
+            closeDetailModal();
+            switchView("feedback");
+            if (id) renderFeedbackSelector(id);
+          });
+
+          document.getElementById("recordForm").addEventListener("submit", function (e) {
+            e.preventDefault();
+            var id = document.getElementById("recId").value;
+            var checkedBoxes = document.querySelectorAll('#improvementCheckGrid input[type="checkbox"]:checked');
+            var cats = [];
+            for (var c = 0; c < checkedBoxes.length; c++) {
+              cats.push(checkedBoxes[c].value);
+            }
+
+            var payload = {
+              id: id || "rec-" + Date.now(),
+              evaluatorName: document.getElementById("evaluatorName").value.trim(),
+              evaluatorDept: document.getElementById("evaluatorDept").value.trim(),
+              evaluatorRole: document.getElementById("evaluatorRole").value.trim(),
+              evaluateeName: document.getElementById("evaluateeName").value.trim(),
+              evaluateeDept: document.getElementById("evaluateeDept").value.trim(),
+              evaluateeRole: document.getElementById("evaluateeRole").value.trim(),
+              interviewDate: document.getElementById("interviewDate").value,
+              interviewTime: document.getElementById("interviewTime").value,
+              interviewLocation: document.getElementById("interviewLocation").value.trim(),
+              interviewType: document.getElementById("interviewType").value,
+              ratingGrade: document.getElementById("ratingGrade").value,
+              score: Number(document.getElementById("score").value || 0),
+              goalAchievement: document.getElementById("goalAchievement").value.trim(),
+              strengths: document.getElementById("strengths").value.trim(),
+              improvementCategories: cats,
+              improvements: document.getElementById("improvements").value.trim(),
+              supportPlan: document.getElementById("supportPlan").value.trim(),
+              nextInterviewDate: document.getElementById("nextInterviewDate").value,
+              savedReport: id ? (findRecordById(id) || {}).savedReport || null : null,
+            };
+
+            if (id) {
+              state.records = state.records.map(function (r) {
+                return r.id === id ? payload : r;
+              });
+              showToast("성과면담 기록을 수정했습니다.");
+            } else {
+              state.records.unshift(payload);
+              showToast("새 성과면담 기록을 저장했습니다.");
+            }
+
+            saveRecords();
+            closeRecordModal();
+            renderRecords();
+          });
+
+          // Table & Mobile List action delegation
+          function handleListClick(e) {
+            var btn = e.target.closest("button[data-action]");
+            if (!btn) return;
+            var action = btn.getAttribute("data-action");
+            var id = btn.getAttribute("data-id");
+            if (!id) return;
+
+            if (action === "detail") {
+              openDetailModal(id);
+            } else if (action === "edit") {
+              if (state.role !== "admin") return;
+              openRecordModal(id);
+            } else if (action === "feedback") {
+              switchView("feedback");
+              renderFeedbackSelector(id);
+            } else if (action === "delete") {
+              if (state.role !== "admin") return;
+              var rec = findRecordById(id);
+              if (!rec) return;
+              if (btn.getAttribute("data-confirm") !== "yes") {
+                btn.setAttribute("data-confirm", "yes");
+                btn.textContent = "삭제 확인";
+                setTimeout(function () {
+                  if (btn && btn.isConnected) {
+                    btn.removeAttribute("data-confirm");
+                    btn.textContent = "삭제";
+                  }
+                }, 3000);
+                return;
+              }
+              state.records = state.records.filter(function (r) {
+                return r.id !== id;
+              });
+              saveRecords();
+              renderRecords();
+              showToast(rec.evaluateeName + " 면담 기록을 삭제했습니다.");
+            }
+          }
+
+          document.getElementById("recordsTableBody").addEventListener("click", handleListClick);
+          document.getElementById("recordsMobileList").addEventListener("click", handleListClick);
+
+          document.getElementById("searchInput").addEventListener("input", function () {
+            state.searchQuery = this.value;
+            renderRecords();
+          });
+          document.getElementById("filterYear").addEventListener("change", function () {
+            state.filterYear = this.value;
+            renderRecords();
+          });
+          document.getElementById("filterType").addEventListener("change", function () {
+            state.filterType = this.value;
+            renderRecords();
+          });
+
+          document.getElementById("trendModeYear").addEventListener("click", function () {
+            state.trendMode = "year";
+            this.setAttribute("aria-pressed", "true");
+            document.getElementById("trendModeQuarter").setAttribute("aria-pressed", "false");
+            renderAnalytics();
+          });
+          document.getElementById("trendModeQuarter").addEventListener("click", function () {
+            state.trendMode = "quarter";
+            this.setAttribute("aria-pressed", "true");
+            document.getElementById("trendModeYear").setAttribute("aria-pressed", "false");
+            renderAnalytics();
+          });
+
+          document.getElementById("btnGenerateBrief").addEventListener("click", handleGenerateAnalysisBrief);
+          document.getElementById("fbRecordSelect").addEventListener("change", updateFeedbackRecordPreview);
+          document.getElementById("fbAudienceSelect").addEventListener("change", function () {
+            var rec = findRecordById(document.getElementById("fbRecordSelect").value);
+            if (rec && !rec.savedReport) updateFeedbackRecordPreview();
+          });
+          document.getElementById("fbToneSelect").addEventListener("change", function () {
+            var rec = findRecordById(document.getElementById("fbRecordSelect").value);
+            if (rec && !rec.savedReport) updateFeedbackRecordPreview();
+          });
+          document.getElementById("btnGenerateFeedback").addEventListener("click", handleGenerateFeedback);
+
+          document.getElementById("btnSaveReportToRecord").addEventListener("click", function () {
+            var edited = collectEditedReport();
+            var rec = findRecordById(state.currentReportRecordId);
+            if (!edited || !rec) return;
+            rec.savedReport = edited;
+            state.currentReport = edited;
+            saveRecords();
+            renderKpiStrip();
+            showToast(rec.evaluateeName + " 면담 기록에 피드백 보고서를 저장했습니다.");
+          });
+
+          document.getElementById("btnCopyReport").addEventListener("click", function () {
+            var edited = collectEditedReport();
+            var rec = findRecordById(state.currentReportRecordId);
+            if (!edited || !rec) return;
+            var txt = reportToPlainText(edited, rec);
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(txt).then(function () {
+                showToast("보고서 내용을 클립보드에 복사했습니다.");
+              });
+            }
+          });
+
+          document.getElementById("btnDownloadReportTxt").addEventListener("click", function () {
+            var edited = collectEditedReport();
+            var rec = findRecordById(state.currentReportRecordId);
+            if (!edited || !rec) return;
+            downloadBlob(
+              reportToPlainText(edited, rec),
+              "성과면담_피드백보고서_" + rec.evaluateeName + "_" + rec.interviewDate + ".txt",
+              "text/plain;charset=utf-8"
+            );
+            showToast("보고서를 텍스트 파일로 저장했습니다.");
+          });
+
+          document.getElementById("btnPrintReport").addEventListener("click", function () {
+            window.print();
+          });
+
+          document.getElementById("btnExportCsv").addEventListener("click", exportCsv);
+          document.getElementById("btnExportSingleHtml").addEventListener("click", exportSingleHtml);
+
+          document.getElementById("btnExportJson").addEventListener("click", function () {
+            downloadBlob(
+              JSON.stringify(state.records, null, 2),
+              "성과면담_전체백업_" + new Date().toISOString().slice(0, 10) + ".json",
+              "application/json;charset=utf-8"
+            );
+            showToast("전체 데이터를 JSON으로 백업했습니다.");
+          });
+
+          document.getElementById("importJsonFile").addEventListener("change", function (e) {
+            var file = e.target.files && e.target.files[0];
+            if (!file) return;
+            var reader = new FileReader();
+            reader.onload = function (ev) {
+              try {
+                var parsed = JSON.parse(ev.target.result);
+                if (!Array.isArray(parsed)) throw new Error("올바른 배열 형식이 아닙니다.");
+                state.records = parsed;
+                saveRecords();
+                renderRecords();
+                showToast("백업 데이터 " + parsed.length + "건을 불러왔습니다.");
+              } catch (err) {
+                showToast("JSON 백업 파일을 읽지 못했습니다.");
+              }
+            };
+            reader.readAsText(file, "utf-8");
+            this.value = "";
+          });
+
+          document.getElementById("btnResetDemoData").addEventListener("click", function () {
+            if (this.getAttribute("data-confirm") !== "yes") {
+              this.setAttribute("data-confirm", "yes");
+              this.textContent = "초기화 확인 (다시 클릭)";
+              var self = this;
+              setTimeout(function () {
+                self.removeAttribute("data-confirm");
+                self.textContent = "기본 예시 데이터 복원";
+              }, 3500);
+              return;
+            }
+            this.removeAttribute("data-confirm");
+            this.textContent = "기본 예시 데이터 복원";
+            state.records = JSON.parse(JSON.stringify(SEED_RECORDS));
+            saveRecords();
+            renderRecords();
+            showToast("기본 예시 데이터 6건을 복원했습니다.");
+          });
+        }
+
+        function init() {
+          state.records = loadRecords();
+          bindEvents();
+          applyRoleUI(null);
+        }
+
+        init();
+      })();
+    </script>
+  <script id="embeddedRecordsJson" type="application/json">[{"id":"rec-1796485260792","evaluatorName":"김도현","evaluatorDept":"혁신경영본부","evaluatorRole":"본부장","evaluateeName":"김지민","evaluateeDept":"혁신기획실","evaluateeRole":"부장","interviewDate":"2026-12-05","interviewTime":"14:00","interviewLocation":"6층 소회의실","interviewType":"연말 종합면담","ratingGrade":"B","score":85,"goalAchievement":"KPI 달성률 조저","strengths":"","improvementCategories":["유관부서 협업·소통"],"improvements":"팀원과의 의사소통 활발 필요","supportPlan":"","nextInterviewDate":"","savedReport":null},{"id":"rec-2024-01","evaluatorName":"김도현","evaluatorDept":"경영기획본부","evaluatorRole":"본부장","evaluateeName":"박서연","evaluateeDept":"전략기획팀","evaluatorNote":"","evaluateeRole":"과장","interviewDate":"2024-06-18","interviewTime":"14:00","interviewLocation":"본관 3층 소회의실 A","interviewType":"상반기 중간면담","ratingGrade":"B","score":81,"goalAchievement":"상반기 전사 KPI 점검 체계 개편 과제를 기한 내 완료(달성률 92%)하고 신규 예산 편성 가이드를 수립함.","strengths":"복잡한 재무 데이터를 빠르게 구조화하고 경영진 의사결정용 요약 자료를 적시에 제공함.","improvementCategories":["유관부서 협업·소통","업무 일정·기한 관리"],"improvements":"현업 부서 의견 수렴 일정이 촉박해 막판 수정 요청이 빈번했음. 초안 배포를 최소 5영업일 앞당길 필요가 있음.","supportPlan":"부서 간 사전 협의체(월 1회) 참여 권한 부여 및 일정 관리 템플릿 공유.","nextInterviewDate":"2024-11-20","savedReport":{"title":"2024년 상반기 중간면담 피드백 보고서 — 박서연 과장","executiveSummary":"박서연 과장은 2024년 상반기 중간면담에서 전사 KPI 점검 체계 개편 과제를 92% 달성하고 신규 예산 편성 가이드를 수립하여 B등급(81점)을 기록하였습니다. 재무 데이터 구조화 역량이 돋보였으나, 현업 부서 의견 수렴 일정 여유 확보가 핵심 보완 과제로 도출되었습니다.","achievementReview":"[목표 달성 현황]\n상반기 핵심 과제인 전사 KPI 점검 체계 개편을 기한 내 완료(달성률 92%)하고 신규 예산 편성 가이드를 적시에 배포하였습니다.\n\n[주요 강점]\n복잡한 재무 지표를 명확히 구조화하여 경영진 의사결정용 요약 보고서를 신속하게 작성하는 분석 역량이 우수합니다.","actionItems":[{"area":"유관부서 협업·소통","action":"현업 부서 의견 수렴을 위한 초안 배포를 기존보다 최소 5영업일 앞당겨 사전 조율 진행","timeline":"2024-09-30까지 정착"},{"area":"업무 일정·기한 관리","action":"부서 간 사전 협의체(월 1회) 일정을 기준으로 역산 마일스톤 관리표 운영","timeline":"2024-11-20 중간점검"}],"supportPlanSummary":"경영기획본부는 박서연 과장이 유관부서와 직접 일정을 조율할 수 있도록 월간 사전 협의체 참여 권한을 부여하고 표준 일정 관리 템플릿을 제공합니다.","closingMessage":"탄탄한 데이터 분석력을 바탕으로 사전 소통 리드타임을 확보한다면 하반기에는 더욱 완성도 높은 전략 기획 성과를 창출할 수 있을 것입니다."}},{"id":"rec-2024-02","evaluatorName":"이정훈","evaluatorDept":"디지털사업실","evaluatorRole":"실장","evaluateeName":"최민재","evaluateeDept":"서비스운영팀","evaluateeRole":"대리","interviewDate":"2024-11-25","interviewTime":"10:30","interviewLocation":"별관 2층 미팅룸 3","interviewType":"연말 종합면담","ratingGrade":"A","score":86,"goalAchievement":"고객 민원 응대 평균 처리 시간을 34시간에서 19시간으로 단축하고 FAQ 자동 응답 시나리오 40건을 구축함.","strengths":"현장 CS 이슈의 원인을 끝까지 추적해 재발 방지 대책을 신속히 실행하는 책임감이 우수함.","improvementCategories":["보고서·문서 완성도","문제해결·기획력"],"improvements":"개선 결과를 경영진 보고용 문서로 정리할 때 핵심 지표 변화와 비용 절감 효과를 구조적으로 제시하는 역량 보완이 필요함.","supportPlan":"사내 비즈니스 리포팅 워크숍 수강 지원 및 주간 보고서 사전 리뷰 진행.","nextInterviewDate":"2025-06-15","savedReport":{"title":"2024년 연말 종합면담 피드백 보고서 — 최민재 대리","executiveSummary":"최민재 대리는 고객 민원 응대 평균 처리 시간을 34시간에서 19시간으로 44% 단축하고 FAQ 자동 응답 시나리오 40건을 구축하여 A등급(86점)을 받았습니다. 현장 문제 해결에 대한 높은 책임감이 강점이며, 향후 성과의 경영진 보고용 문서화 역량을 높이는 데 집중하고자 합니다.","achievementReview":"[목표 달성 현황]\n민원 처리 리드타임 대폭 감축(34시간→19시간) 및 FAQ 자동화 40건 구축으로 서비스 운영 효율을 실질적으로 제고하였습니다.\n\n[주요 강점]\n단순 민원 처리를 넘어 근본 원인을 추적하고 재발 방지 대책까지 완결 짓는 주인의식과 실행력이 탁월합니다.","actionItems":[{"area":"보고서·문서 완성도","action":"핵심 지표 변화율과 비용 절감 효과를 첫 페이지 요약(Executive Summary)으로 구조화하여 작성","timeline":"매주 금요일 주간보고 적용"},{"area":"문제해결·기획력","action":"CS 데이터를 유형별로 분류해 분기별 서비스 개선 기획안 1건 이상 도출","timeline":"2025-06-15 점검"}],"supportPlanSummary":"디지털사업실은 사내 비즈니스 리포팅 워크숍 수강을 우선 지원하고, 실장과의 주간 보고서 사전 리뷰 세션을 통해 문서 구조화 피드백을 제공합니다.","closingMessage":"현장에서 만들어 낸 뛰어난 개선 실적이 조직 전체에 설득력 있게 전달될 수 있도록 보고 역량까지 함께 성장시키길 기대합니다."}},{"id":"rec-2025-01","evaluatorName":"김도현","evaluatorDept":"경영기획본부","evaluatorRole":"본부장","evaluateeName":"박서연","evaluateeDept":"전략기획팀","evaluateeRole":"과장","interviewDate":"2025-06-19","interviewTime":"15:00","interviewLocation":"본관 3층 소회의실 B","interviewType":"상반기 중간면담","ratingGrade":"A","score":88,"goalAchievement":"전년 지적되었던 현업 사전 협의 프로세스를 정착시켜 예산 심의 반려율을 18%에서 4%로 감소시킴.","strengths":"유관부서 담당자들과의 사전 조율 능력이 눈에 띄게 향상되었으며, 데이터 기반 설득력이 탄탄함.","improvementCategories":["리더십·책임감"],"improvements":"팀 내 후배 사원 2명의 업무 검토 및 코칭 비중을 높여 팀 전체 산출물 품질을 상향 평준화할 필요가 있음.","supportPlan":"팀 내 중간관리자 리더십 코칭 과정 연계 및 주니어 멘토 역할 부여.","nextInterviewDate":"2025-11-26","savedReport":{"title":"2025년 상반기 근무성적평가 중간면담 공식 피드백 보고서","executiveSummary":"본 보고서는 2025년 6월 19일에 진행된 전략기획팀 박서연 과장의 상반기 중간면담 결과를 정리한 공식 피드백입니다. 박서연 과장은 상반기 평가에서 A등급(88점)을 기록하였으며, 특히 현업 사전 협의 프로세스 정착을 통해 예산 심의 반려율을 18%에서 4%로 대폭 낮추는 우수한 성과를 거두었습니다. 향후 하반기에는 개인의 실무 역량을 넘어 팀 내 후배 사원들에 대한 코칭과 업무 검토 비중을 확대하여 팀 전체의 산출물 품질을 높이는 데 집중할 계획입니다.","achievementReview":"상반기 핵심 과업이었던 현업 사전 협의 프로세스를 성공적으로 안착시켜 예산 심의 반려율을 전년 18%에서 4%로 14%p 감소시킨 점은 매우 탁월한 성과입니다. 이는 유관부서 담당자들과의 사전 조율 능력이 한층 성숙해졌음을 보여주며, 객관적인 데이터를 기반으로 상대방을 설득하는 탄탄한 실무 역량이 뒷받침된 결과로 평가됩니다.","actionItems":[{"area":"리더십·책임감 (업무 검토 체계화)","action":"팀 내 후배 사원 2명의 주요 산출물에 대한 사전 검토 비중을 높이고, 구체적인 수정 방향을 제시하여 팀 전체의 결과물 품질을 상향 평준화합니다.","timeline":"격주 1회 정기 검토 및 2025-11-26 차기 면담 시 종합 점검"},{"area":"리더십·책임감 (후배 육성 및 코칭)","action":"주니어 멘토 역할을 공식적으로 수행하며, 본인의 강점인 데이터 기반 설득력과 유관부서 사전 조율 노하우를 후배 사원들에게 체계적으로 전수합니다.","timeline":"월 1회 이상 정기 코칭 세션 운영"}],"supportPlanSummary":"평가자 및 조직 차원에서는 박서연 과장이 중간관리자로서 리더십을 원활히 발휘할 수 있도록 사내 중간관리자 리더십 코칭 과정과 연계하여 교육을 지원할 예정입니다. 또한, 팀 내 주니어 멘토 역할을 공식 부여하여 후배 육성에 필요한 시간과 권한을 보장하고, 2025년 11월 26일 차기 점검 시까지 지속적인 피드백을 제공하겠습니다.","closingMessage":"상반기 동안 현업과의 긴밀한 소통과 데이터 기반의 업무 추진으로 의미 있는 성과를 만들어낸 박서연 과장의 노고에 감사드립니다. 하반기에는 검증된 실무 역량을 팀 전체로 확산시키는 중간관리자로서 한 단계 더 성장하기를 기대하며, 다가오는 11월 차기 면담에서 더욱 발전된 모습으로 뵙겠습니다."}},{"id":"rec-2025-02","evaluatorName":"윤혜진","evaluatorDept":"인재개발실","evaluatorRole":"팀장","evaluateeName":"정우성","evaluateeDept":"인사운영팀","evaluateeRole":"주임","interviewDate":"2025-11-24","interviewTime":"11:00","interviewLocation":"화상회의 (Zoom)","interviewType":"하반기 본면담","ratingGrade":"B","score":79,"goalAchievement":"신규 입사자 온보딩 프로그램 4회차를 무사고로 운영 완료하고 교육 만족도 4.4/5.0 달성.","strengths":"신규 입사자들과의 라포 형성이 빠르고 행사 현장 운영 돌발 상황에 침착하게 대처함.","improvementCategories":["업무 일정·기한 관리","직무 전문성·학습"],"improvements":"근로기준법 개정 및 사내 규정 업데이트 사항의 사전 학습이 다소 늦어 안내 문구 수정이 발생함. 월간 법령 브리핑 정리 습관이 필요함.","supportPlan":"노무 실무 심화 외부 교육비 전액 지원 및 규정 변경 체크리스트 공동 관리.","nextInterviewDate":"2026-06-10","savedReport":{"title":"2025년 하반기 본면담 피드백 보고서 — 정우성 주임","executiveSummary":"정우성 주임은 신규 입사자 온보딩 프로그램 4회차를 안정적으로 운영하여 교육 만족도 4.4/5.0을 달성하며 B등급(79점)을 기록하였습니다. 뛰어난 현장 대응력에 더해, 인사·노무 법령 및 사내 규정 변경사항을 사전에 점검하는 전문성 보완이 향후 과제로 도출되었습니다.","achievementReview":"[목표 달성 현황]\n온보딩 프로그램 4회차 무사고 운영 및 참가자 만족도 4.4/5.0 기록으로 신규 구성원의 초기 적응에 크게 기여하였습니다.\n\n[주요 강점]\n대상자와의 빠른 소통 형성과 현장 운영 중 발생하는 돌발 변수에 대한 침착한 대처 능력이 돋보입니다.","actionItems":[{"area":"직무 전문성·학습","action":"매월 마지막 주 근로기준법·사내 규정 개정사항 요약 브리핑 노트 작성 및 팀 공유","timeline":"월 1회 정기 실행"},{"area":"업무 일정·기한 관리","action":"온보딩 안내문 발송 7영업일 전 규정 적합성 체크리스트 사전 점검 완료","timeline":"2026-06-10 상반기 점검"}],"supportPlanSummary":"인재개발실은 노무 실무 심화 외부 교육 비용을 전액 지원하고, 인사운영팀과 규정 변경 체크리스트를 공동 관리합니다.","closingMessage":"현장 소통 강점에 정확한 노무 전문성이 더해진다면 인사운영 핵심 인재로 빠르게 성장할 수 있을 것입니다."}},{"id":"rec-2026-01","evaluatorName":"김도현","evaluatorDept":"경영기획본부","evaluatorRole":"본부장","evaluateeName":"박서연","evaluateeDept":"전략기획팀","evaluateeRole":"차장","interviewDate":"2026-06-17","interviewTime":"14:30","interviewLocation":"본관 3층 소회의실 A","interviewType":"상반기 중간면담","ratingGrade":"S","score":93,"goalAchievement":"중장기 경영전략 3개년 로드맵 수립을 주도하고 신규 사업성 검토 기준 100% 표준화를 달성함.","strengths":"전략적 통찰과 팀원 코칭을 균형 있게 수행하여 차세대 리더로서의 신뢰도가 매우 높음.","improvementCategories":["직무 전문성·학습"],"improvements":"AI 기반 경영 시뮬레이션 도구 활용 역량을 팀 전체로 확산시키는 파일럿 과제를 하반기에 추진하면 더욱 좋겠음.","supportPlan":"신기술 전략 세미나 참가 지원 및 전사 태스크포스(TF) 공동 간사 추천.","nextInterviewDate":"2026-11-25","savedReport":{"title":"2026년 상반기 중간면담 피드백 보고서 — 박서연 차장","executiveSummary":"박서연 차장은 중장기 경영전략 3개년 로드맵 수립을 주도하고 신규 사업성 검토 기준 100% 표준화를 완수하여 최고 등급인 S등급(93점)을 달성하였습니다. 전략 기획과 팀 코칭의 균형이 탁월하며, 하반기에는 AI 기반 경영 시뮬레이션 역량을 팀으로 확산하는 혁신 과제 추진을 기대합니다.","achievementReview":"[목표 달성 현황]\n3개년 중장기 경영전략 로드맵 수립 총괄 및 신규 사업성 검토 기준 100% 표준화 달성을 통해 전사 의사결정 체계를 고도화하였습니다.\n\n[주요 강점]\n전사적 관점의 전략적 통찰과 후배 구성원에 대한 체계적 코칭을 겸비하여 조직 내 신뢰가 매우 높습니다.","actionItems":[{"area":"직무 전문성·학습","action":"AI 기반 경영·재무 시뮬레이션 도구를 활용한 파일럿 분석 과제 1건 기획 및 팀 내 공유 세션 운영","timeline":"2026-11-25 연말 면담 점검"}],"supportPlanSummary":"경영기획본부는 최신 AI 전략 세미나 참가를 지원하고, 전사 디지털 혁신 TF 공동 간사 역할을 추천하여 영향력을 넓힐 수 있도록 돕습니다.","closingMessage":"지속적인 자기 혁신으로 해마다 한 단계씩 도약하는 모범적인 성장 궤적을 보여주고 계십니다. 하반기 파일럿 과제도 기대하겠습니다."}},{"id":"rec-2026-02","evaluatorName":"이정훈","evaluatorDept":"디지털사업실","evaluatorRole":"실장","evaluateeName":"한지민","evaluateeDept":"데이터분석팀","evaluateeRole":"선임","interviewDate":"2026-11-28","interviewTime":"16:00","interviewLocation":"본관 5층 회의실 C","interviewType":"연말 종합면담","ratingGrade":"A","score":89,"goalAchievement":"부서별 성과 대시보드 자동화 파이프라인을 구축해 월간 리포트 취합 시간을 16시간에서 2시간으로 단축함.","strengths":"데이터 정합성 검증이 꼼꼼하고 현업 비전문가 눈높이에 맞춘 시각화 설계 능력이 탁월함.","improvementCategories":["유관부서 협업·소통","업무 일정·기한 관리"],"improvements":"다수의 요청이 동시에 몰릴 때 우선순위 합의 없이 모두 수용해 야근이 잦아지는 경향이 있음. 요청 접수 기준(SLA) 명확화가 필요함.","supportPlan":"요청 티켓 우선순위 협의 기준 수립 지원 및 실무 조율 권한 위임.","nextInterviewDate":"2027-06-15","savedReport":{"title":"2026년 연말 종합면담 피드백 보고서 — 한지민 선임","executiveSummary":"한지민 선임은 부서별 성과 대시보드 자동화 파이프라인을 구축해 월간 리포트 취합 시간을 16시간에서 2시간으로 87.5% 단축하며 A등급(89점)을 달성하였습니다. 뛰어난 데이터 정합성과 시각화 역량이 강점이며, 과도한 업무 집중을 막기 위한 요청 우선순위 기준(SLA) 정립이 핵심 개선 과제입니다.","achievementReview":"[목표 달성 현황]\n자동화 파이프라인 구축을 통해 월간 성과 리포트 취합 공수를 16시간에서 2시간으로 대폭 절감하였습니다.\n\n[주요 강점]\n데이터 검증의 정확성이 높고 비개발 부서 담당자도 즉시 이해할 수 있는 직관적인 시각화 설계 능력을 보유하고 있습니다.","actionItems":[{"area":"유관부서 협업·소통","action":"유관부서 데이터 요청 접수 시 예상 소요 공수 및 납기 기준(SLA) 안내 템플릿 적용","timeline":"2027-02-01부터 전면 적용"},{"area":"업무 일정·기한 관리","action":"긴급 요청과 정기 과제를 구분해 주간 업무량 상한을 설정하고 초과 시 실장과 우선순위 조율","timeline":"2027-06-15 상반기 점검"}],"supportPlanSummary":"디지털사업실은 데이터 요청 티켓 우선순위 협의 기준을 공식 수립하고, 한지민 선임에게 일정 조율 권한을 위임하여 지속 가능한 업무 환경을 지원합니다.","closingMessage":"탁월한 기술 역량에 체계적인 일정·요청 관리 기준이 더해지면 번아웃 없이 더 큰 분석 임팩트를 만들어낼 수 있을 것입니다."}}]</script>
+  </body>
+</html>
